@@ -1,7 +1,7 @@
 enum Role {
-    TENANT
-    LANDLORD
-    ADMIN
+  TENANT
+  LANDLORD
+  ADMIN
 }
 
 enum UserStatus {
@@ -45,3 +45,7 @@ enum PaymentStatus {
   REFUNDED
 }
 
+enum AuthProvider {
+  CREDENTIAL
+  GOOGLE
+}
