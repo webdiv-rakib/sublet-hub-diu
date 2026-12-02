@@ -163,10 +163,38 @@ const googleLogin = catchAsync(
 	},
 );
 
+const forgotPassword = catchAsync(
+	async (req: Request, res: Response) => {
+		const result = await authService.forgotPassword(req.body);
+
+		sendResponse(res, {
+			statusCode: httpStatus.OK,
+			success: true,
+			message: `OTP sent to email: ${req.body.email}`,
+			data: result, // Returns { otp } in development, null in production
+		});
+	}
+);
+
+const resetPassword = catchAsync(
+	async (req: Request, res: Response) => {
+		await authService.resetPassword(req.body);
+
+		sendResponse(res, {
+			statusCode: httpStatus.OK,
+			success: true,
+			message: "Password changed successfully",
+			data: null,
+		});
+	}
+);
+
 export const authController = {
 	registerUser,
 	loginUser,
 	getMe,
 	refreshToken,
-	googleLogin
+	googleLogin,
+	forgotPassword,
+	resetPassword
 };

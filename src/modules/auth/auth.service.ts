@@ -2,10 +2,12 @@ import httpStatus from "http-status";
 import bcrypt from "bcryptjs";
 import { prisma } from "../../lib/prisma";
 import type {
+	IForgotPassword,
 	IGoogleLoginPayload,
 	ILoginUserPayload,
 	IRegisterUserPayload,
 	IRequestUser,
+	IResetPassword,
 } from "./auth.interface";
 import config from "../../config";
 import { AuthProvider, Role, UserStatus } from "../../../generated/prisma/enums";
@@ -14,6 +16,8 @@ import type { JwtPayload, SignOptions } from "jsonwebtoken";
 import { AppError } from "../../utils/AppError";
 import { TokenPayload } from "google-auth-library";
 import { googleClient } from "../../lib/googleAuth";
+import crypto from "crypto"
+import { redisClient } from "../../lib/redis";
 
 const registerUser = async (payload: IRegisterUserPayload) => {
 	const { name, password, role, phoneNumber, gender, occupation } = payload;
@@ -335,10 +339,104 @@ const googleLogin = async (payload: IGoogleLoginPayload) => {
 	};
 };
 
+const forgotPassword = async (payload: IForgotPassword) => {
+	const email = payload.email.trim().toLowerCase();
+
+	const isUserExist = await prisma.user.findUnique({
+		where: { email },
+	});
+
+	if (!isUserExist) {
+		throw new AppError(httpStatus.NOT_FOUND, "No user found with this email");
+	}
+
+	if (isUserExist.status === UserStatus.BLOCKED) {
+		throw new AppError(httpStatus.FORBIDDEN, "This user account is blocked");
+	}
+
+	if (isUserExist.authProvider === AuthProvider.GOOGLE && !isUserExist.password) {
+		throw new AppError(
+			httpStatus.BAD_REQUEST,
+			"This account uses Google Sign-In and does not have a password to reset"
+		);
+	}
+
+	const otp = crypto.randomInt(100000, 1000000).toString();
+	const key = `forgot-password-otp:${isUserExist.email}`;
+
+	await redisClient.set(key, otp, {
+		expiration: {
+			type: "EX",
+			value: 5 * 60, // 5 minutes
+		},
+	});
+
+	// TODO: Send email via Nodemailer / Resend utility
+	// await sendEmail({ to: isUserExist.email, subject: "Password Reset OTP", html: ... });
+
+	if (config.node_env === "development") {
+		console.log(`[DEV] Password Reset OTP for ${isUserExist.email}: ${otp}`);
+	}
+
+	return config.node_env === "development" ? { otp } : null;
+};
+
+const resetPassword = async (payload: IResetPassword) => {
+	const email = payload.email.trim().toLowerCase();
+	const { otp, newPassword } = payload;
+
+	const isUserExist = await prisma.user.findUnique({
+		where: { email },
+	});
+
+	if (!isUserExist) {
+		throw new AppError(httpStatus.NOT_FOUND, "No user found with this email");
+	}
+
+	if (isUserExist.status === UserStatus.BLOCKED) {
+		throw new AppError(httpStatus.FORBIDDEN, "This user account is blocked");
+	}
+
+	if (isUserExist.authProvider === AuthProvider.GOOGLE && !isUserExist.password) {
+		throw new AppError(
+			httpStatus.BAD_REQUEST,
+			"This account uses Google Sign-In and does not have a password to reset"
+		);
+	}
+
+	const key = `forgot-password-otp:${isUserExist.email}`;
+	const redisOtp = await redisClient.get(key);
+
+	if (!redisOtp) {
+		throw new AppError(httpStatus.BAD_REQUEST, "OTP has expired or is invalid");
+	}
+
+	if (redisOtp !== otp) {
+		throw new AppError(httpStatus.BAD_REQUEST, "OTP does not match");
+	}
+
+	const hashedNewPassword = await bcrypt.hash(
+		newPassword,
+		Number(config.bcrypt_salt_rounds)
+	);
+
+	await prisma.user.update({
+		where: { email: isUserExist.email },
+		data: {
+			password: hashedNewPassword,
+			passwordChangedAt: new Date(),
+		},
+	});
+
+	await redisClient.del(key);
+};
+
 export const authService = {
 	registerUser,
 	loginUser,
 	getMe,
 	refreshToken,
-	googleLogin
+	googleLogin,
+	forgotPassword,
+	resetPassword
 };

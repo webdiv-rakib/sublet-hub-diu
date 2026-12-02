@@ -76,8 +76,34 @@ const googleLoginZodSchema = z.object({
         .min(1, "Google ID token cannot be empty"),
 });
 
+const forgotPasswordZodSchema = z.object({
+    email: z
+        .string({ error: "Email is required" })
+        .trim()
+        .toLowerCase()
+        .email("Invalid email format"),
+});
+
+const resetPasswordZodSchema = z.object({
+    email: z
+        .string({ error: "Email is required" })
+        .trim()
+        .toLowerCase()
+        .email("Invalid email format"),
+    otp: z
+        .string({ error: "OTP is required" })
+        .trim()
+        .length(6, "OTP must be exactly 6 digits"),
+    newPassword: z
+        .string({ error: "New password is required" })
+        .min(6, "Password must be at least 6 characters long")
+        .max(32, "Password cannot exceed 32 characters"),
+});
+
 export const authValidation = {
     registerUserZodSchema,
     loginUserZodSchema,
     googleLoginZodSchema,
+    forgotPasswordZodSchema,
+    resetPasswordZodSchema
 };
