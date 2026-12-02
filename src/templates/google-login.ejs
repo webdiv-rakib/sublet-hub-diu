@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Welcome to SubletHub — Google Sign-In</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f4f6f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1f2937;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f6f9; padding: 32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 520px; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06); border: 1px solid #e5e7eb;">
+          
+          <!-- Header -->
+          <tr>
+            <td style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); padding: 28px 32px; text-align: center;">
+              <h1 style="margin: 0; font-size: 24px; font-weight: 700; color: #ffffff; letter-spacing: -0.3px;">
+                Sublet<span style="color: #38bdf8;">Hub</span>
+              </h1>
+              <p style="margin: 6px 0 0; font-size: 13px; color: #cbd5e1;">
+                <%= typeof isNewUser !== 'undefined' && isNewUser ? 'Welcome to SubletHub' : 'Google Sign-In Alert' %>
+              </p>
+            </td>
+          </tr>
+
+          <!-- Body -->
+          <tr>
+            <td style="padding: 32px;">
+              <p style="margin: 0 0 12px; font-size: 16px; font-weight: 600; color: #111827;">
+                Hi <%= typeof name !== 'undefined' ? name : 'there' %>,
+              </p>
+
+              <% if (typeof isNewUser !== 'undefined' && isNewUser) { %>
+                <p style="margin: 0 0 24px; font-size: 14px; line-height: 1.6; color: #4b5563;">
+                  Welcome to <strong>SubletHub</strong>! Your account has been created and verified automatically using your Google account. You can now browse verified sublets, apply for rooms, or list properties.
+                </p>
+              <% } else { %>
+                <p style="margin: 0 0 24px; font-size: 14px; line-height: 1.6; color: #4b5563;">
+                  We detected a new sign-in to your <strong>SubletHub</strong> account via <strong>Google OAuth</strong>. Here are your sign-in details:
+                </p>
+              <% } %>
+
+              <!-- Info Card -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 24px;">
+                <tr>
+                  <td style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px 20px;">
+                    <p style="margin: 0 0 8px; font-size: 13px; color: #475569;">
+                      <strong style="color: #0f172a;">Account Email:</strong> <%= email %>
+                    </p>
+                    <p style="margin: 0 0 8px; font-size: 13px; color: #475569;">
+                      <strong style="color: #0f172a;">Sign-In Method:</strong> Google OAuth 2.0
+                    </p>
+                    <p style="margin: 0; font-size: 13px; color: #475569;">
+                      <strong style="color: #0f172a;">Time:</strong> <%= typeof loginTime !== 'undefined' ? loginTime : new Date().toUTCString() %>
+                    </p>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Security Note -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #eff6ff; border-left: 4px solid #2563eb; border-radius: 4px; margin-bottom: 20px;">
+                <tr>
+                  <td style="padding: 12px 14px; font-size: 13px; line-height: 1.5; color: #1e40af;">
+                    <strong>Wasn't you?</strong> If you didn't sign in to SubletHub with Google, please review your Google Account security settings immediately.
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #6b7280;">
+                Thank you for choosing SubletHub to find your next home or roommate.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color: #f9fafb; padding: 20px 32px; border-top: 1px solid #e5e7eb; text-align: center;">
+              <p style="margin: 0 0 4px; font-size: 12px; color: #6b7280;">
+                &copy; <%= new Date().getFullYear() %> SubletHub &bull; Housing Sublet &amp; Roommate Rental Hub
+              </p>
+              <p style="margin: 0; font-size: 11px; color: #9ca3af;">
+                This is an automated notification email. Please do not reply.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

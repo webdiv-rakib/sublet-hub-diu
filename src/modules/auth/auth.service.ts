@@ -245,32 +245,33 @@ const googleLogin = async (payload: IGoogleLoginPayload) => {
 		});
 		googleIdTokenPayload = ticket.getPayload();
 	} catch (error) {
-		console.log('Google ID Token verification error:', error);
+		console.log("Google ID Token verification error:", error);
 		throw new AppError(
 			httpStatus.UNAUTHORIZED,
-			'Invalid or expired Google ID token'
+			"Invalid or expired Google ID token"
 		);
 	}
 
 	if (!googleIdTokenPayload) {
 		throw new AppError(
 			httpStatus.UNAUTHORIZED,
-			'Invalid or expired Google ID token'
+			"Invalid or expired Google ID token"
 		);
 	}
 
 	if (!googleIdTokenPayload.email) {
-		throw new AppError(httpStatus.BAD_REQUEST, 'Google email not found');
+		throw new AppError(httpStatus.BAD_REQUEST, "Google email not found");
 	}
 
 	if (!googleIdTokenPayload.name) {
 		throw new AppError(
 			httpStatus.BAD_REQUEST,
-			'Google account user name not found'
+			"Google account user name not found"
 		);
 	}
 
 	const email = googleIdTokenPayload.email.trim().toLowerCase();
+	let isNewUser = false;
 
 	// Check by unique email first so existing accounts link cleanly without P2002 errors
 	let user = await prisma.user.findUnique({
@@ -280,7 +281,7 @@ const googleLogin = async (payload: IGoogleLoginPayload) => {
 
 	if (user) {
 		if (user.status === UserStatus.BLOCKED) {
-			throw new AppError(httpStatus.FORBIDDEN, 'Your account has been blocked');
+			throw new AppError(httpStatus.FORBIDDEN, "Your account has been blocked");
 		}
 
 		if (!user.googleId) {
@@ -297,6 +298,7 @@ const googleLogin = async (payload: IGoogleLoginPayload) => {
 			});
 		}
 	} else {
+		isNewUser = true;
 		user = await prisma.user.create({
 			data: {
 				name: googleIdTokenPayload.name,
@@ -332,6 +334,38 @@ const googleLogin = async (payload: IGoogleLoginPayload) => {
 		config.jwt_refresh_secret,
 		config.jwt_refresh_expires_in as SignOptions
 	);
+
+	// Send welcome or sign-in notification email
+	try {
+		const templatePath = path.join(
+			process.cwd(),
+			"src/templates/google-login.ejs"
+		);
+
+		const html = await ejs.renderFile(templatePath, {
+			name: user.name,
+			email: user.email,
+			isNewUser,
+			loginTime: new Date().toLocaleString("en-US", {
+				dateStyle: "medium",
+				timeStyle: "short",
+			}),
+		});
+
+		await transporter.sendMail({
+			from: `"SubletHub" <${config.smtp_sender}>`,
+			to: user.email,
+			subject: isNewUser
+				? "Welcome to SubletHub — Account Created via Google"
+				: "SubletHub — New Google Sign-In Alert",
+			text: isNewUser
+				? `Hi ${user.name}, welcome to SubletHub! Your account (${user.email}) is ready.`
+				: `Hi ${user.name}, we noticed a new sign-in to your SubletHub account (${user.email}) via Google.`,
+			html,
+		});
+	} catch (emailError) {
+		console.log("Google login email notification failed:", emailError);
+	}
 
 	const { password: _, ...userWithoutPassword } = user;
 
