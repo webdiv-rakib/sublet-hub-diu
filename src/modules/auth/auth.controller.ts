@@ -6,11 +6,15 @@ import { sendResponse } from "../../utils/sendResponse";
 import type { IRequestUser } from "./auth.interface";
 import { AppError } from "../../utils/AppError";
 import config from "../../config";
+import { authValidation } from "./auth.validation";
 
 const registerUser = catchAsync(
 	async (req: Request, res: Response, next: NextFunction) => {
-		const payload = req.body;
-		const result = await authService.registerUser(payload);
+		const payload = authValidation.registerUserZodSchema.safeParse(req.body);
+		if (!payload.success) {
+			throw new Error(payload.error.issues[0]?.message);
+		}
+		const result = await authService.registerUser(payload.data as any);
 		const { accessToken, refreshToken, user, profile } = result;
 
 		res.cookie("accessToken", accessToken, {
