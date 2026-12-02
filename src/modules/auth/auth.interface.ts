@@ -1,23 +1,23 @@
-import { Role } from "../../../generated/prisma/enums"
+import type { Role } from "../../../generated/prisma/enums";
 
 export interface ILoginUserPayload {
-    email: string,
-    password: string
+	email: string;
+	password: string;
 }
 
 export interface IRegisterUserPayload {
-    name: string;
-    email: string;
-    password: string;
-    role?: 'TENANT' | 'LANDLORD';
-    phoneNumber?: string;
-    gender?: 'MALE' | 'FEMALE' | 'OTHER';
-    occupation?: string;
+	name: string;
+	email: string;
+	password: string;
+	role?: "TENANT" | "LANDLORD";
+	phoneNumber?: string;
+	gender?: "MALE" | "FEMALE" | "OTHER";
+	occupation?: string;
 }
 
 export interface IRequestUser {
-    userId: string,
-    email: string,
-    name: string,
-    role: Role
+	userId: string;
+	email: string;
+	name: string;
+	role: Role;
 }
