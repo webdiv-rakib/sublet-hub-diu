@@ -3,13 +3,16 @@ import app from "./app";
 import config from "./config";
 import { prisma } from "./lib/prisma";
 import { seedUsers } from "./utils/seed";
+import { redisClient } from "./lib/redis";
 
 
 async function main() {
 	try {
 		await prisma.$connect();
-		await seedUsers();
 		console.log("Connected to the database successfully");
+		await redisClient.connect();
+		console.log("Redis Connected Successfully");
+		await seedUsers();
 		app.listen(config.port, () => {
 			console.log(`Server is running on port:${config.port}`);
 		});

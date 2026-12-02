@@ -1,10 +1,12 @@
+import httpStatus from 'http-status';
 import cookieParser from "cookie-parser";
-import express, { type Application, type Request, type Response } from "express";
+import express, { NextFunction, type Application, type Request, type Response } from "express";
 import cors from "cors";
 import config from "./config";
 import { globalErrorHandler } from "./middlewares/globalErrorHandler";
 import { notFound } from "./middlewares/notFound";
 import { authRoutes } from "./modules/auth/auth.route";
+import { redisClient } from "./lib/redis";
 
 const app: Application = express();
 
@@ -23,6 +25,28 @@ app.get("/", (req: Request, res: Response) => {
 });
 
 app.use("/api/v1/auth", authRoutes);
+
+
+app.get("/test", async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		await redisClient.set("forgot-password-otp:user-1@gmail.com", "123456", {
+			expiration: {
+				type: "EX",
+				value: 60,
+			},
+		});
+
+		res.status(httpStatus.OK).json({
+			success: true,
+			message: "Welcome to DIU-Sublet-Hub",
+			data: null,
+		});
+	} catch (error) {
+		console.log(error);
+		next(error);
+	}
+});
+
 
 app.use(globalErrorHandler);
 app.use(notFound);
