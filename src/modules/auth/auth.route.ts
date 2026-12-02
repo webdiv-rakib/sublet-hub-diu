@@ -18,5 +18,16 @@ router.post("/refresh-token", authController.refreshToken);
 router.post("/google-login", validateRequest(authValidation.googleLoginZodSchema), authController.googleLogin);
 router.post("/forgot-password", validateRequest(authValidation.forgotPasswordZodSchema), authController.forgotPassword);
 router.post("/reset-password", validateRequest(authValidation.resetPasswordZodSchema), authController.resetPassword);
+router.post(
+	"/verify-email",
+	validateRequest(authValidation.verifyEmailZodSchema),
+	authController.verifyEmail
+);
+router.post(
+	"/resend-verification-otp",
+	validateRequest(authValidation.resendVerificationZodSchema),
+	authController.resendVerificationOtp
+);
+
 
 export const authRoutes = router;

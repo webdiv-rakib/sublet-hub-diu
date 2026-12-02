@@ -7,7 +7,9 @@ import type {
 	ILoginUserPayload,
 	IRegisterUserPayload,
 	IRequestUser,
+	IResendVerificationPayload,
 	IResetPassword,
+	IVerifyEmailPayload,
 } from "./auth.interface";
 import config from "../../config";
 import { AuthProvider, Role, UserStatus } from "../../../generated/prisma/enums";
@@ -64,6 +66,7 @@ const registerUser = async (payload: IRegisterUserPayload) => {
 		include: { profile: true },
 	});
 
+	await sendVerificationOtpEmail(createdUser.email, createdUser.name);
 	const { profile, ...user } = createdUser;
 
 	const jwtPayload = {
@@ -512,6 +515,136 @@ const resetPassword = async (payload: IResetPassword) => {
 	});
 };
 
+const sendVerificationOtpEmail = async (email: string, name: string) => {
+	const otp = crypto.randomInt(100000, 1000000).toString();
+	const key = `verify-email-otp:${email}`;
+
+	await redisClient.set(key, otp, {
+		expiration: {
+			type: "EX",
+			value: 5 * 60, // ৫ মিনিট মেয়াদ
+		},
+	});
+
+	const templatePath = path.join(
+		process.cwd(),
+		"src/templates/verify-email.ejs"
+	);
+
+	const html = await ejs.renderFile(templatePath, {
+		name,
+		OTP: otp,
+	});
+
+	await transporter.sendMail({
+		from: config.smtp_sender,
+		to: email,
+		subject: "SubletHub — Verify Your Email Address",
+		text: `Hi ${name}, your SubletHub email verification code is ${otp}. It expires in 5 minutes.`,
+		html,
+	});
+
+	if (config.node_env === "development") {
+		console.log(`[DEV] Email Verification OTP for ${email}: ${otp}`);
+	}
+};
+
+const verifyEmail = async (payload: IVerifyEmailPayload) => {
+	const email = payload.email.trim().toLowerCase();
+	const { otp } = payload;
+
+	const user = await prisma.user.findUnique({
+		where: { email },
+	});
+
+	if (!user) {
+		throw new AppError(httpStatus.NOT_FOUND, "No user found with this email");
+	}
+
+	if (user.status === UserStatus.BLOCKED) {
+		throw new AppError(httpStatus.FORBIDDEN, "Your account has been blocked");
+	}
+
+	if (user.isEmailVerified) {
+		throw new AppError(httpStatus.BAD_REQUEST, "Email is already verified");
+	}
+
+	const key = `verify-email-otp:${email}`;
+	const redisOtp = await redisClient.get(key);
+
+	if (!redisOtp) {
+		throw new AppError(
+			httpStatus.BAD_REQUEST,
+			"Verification OTP has expired or is invalid"
+		);
+	}
+
+	if (redisOtp !== otp) {
+		throw new AppError(httpStatus.BAD_REQUEST, "Invalid verification OTP");
+	}
+
+	const updatedUser = await prisma.user.update({
+		where: { email },
+		data: {
+			isEmailVerified: true,
+		},
+		omit: { password: true },
+		include: { profile: true },
+	});
+
+	await redisClient.del(key);
+
+	try {
+		const templatePath = path.join(
+			process.cwd(),
+			"src/templates/email-verified.ejs"
+		);
+
+		const html = await ejs.renderFile(templatePath, {
+			name: updatedUser.name,
+			email: updatedUser.email,
+			verifiedAt: new Date().toLocaleString("en-US", {
+				dateStyle: "medium",
+				timeStyle: "short",
+			}),
+		});
+
+		await transporter.sendMail({
+			from: config.smtp_sender,
+			to: updatedUser.email,
+			subject: "SubletHub — Email Verified Successfully",
+			text: `Congratulations ${updatedUser.name}! Your SubletHub email (${updatedUser.email}) has been verified successfully.`,
+			html,
+		});
+	} catch (emailError) {
+		console.log("Email verification confirmation failed:", emailError);
+	}
+
+	return updatedUser;
+};
+
+const resendVerificationOtp = async (payload: IResendVerificationPayload) => {
+	const email = payload.email.trim().toLowerCase();
+
+	const user = await prisma.user.findUnique({
+		where: { email },
+	});
+
+	if (!user) {
+		throw new AppError(httpStatus.NOT_FOUND, "No user found with this email");
+	}
+
+	if (user.status === UserStatus.BLOCKED) {
+		throw new AppError(httpStatus.FORBIDDEN, "Your account has been blocked");
+	}
+
+	if (user.isEmailVerified) {
+		throw new AppError(httpStatus.BAD_REQUEST, "Email is already verified");
+	}
+
+	await sendVerificationOtpEmail(user.email, user.name);
+};
+
 export const authService = {
 	registerUser,
 	loginUser,
@@ -519,5 +652,7 @@ export const authService = {
 	refreshToken,
 	googleLogin,
 	forgotPassword,
-	resetPassword
+	resetPassword,
+	verifyEmail,
+	resendVerificationOtp
 };

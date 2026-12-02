@@ -189,6 +189,28 @@ const resetPassword = catchAsync(
 	}
 );
 
+const verifyEmail = catchAsync(async (req: Request, res: Response) => {
+	const result = await authService.verifyEmail(req.body);
+
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: "Email verified successfully",
+		data: result,
+	});
+});
+
+const resendVerificationOtp = catchAsync(async (req: Request, res: Response) => {
+	await authService.resendVerificationOtp(req.body);
+
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: `Verification OTP resent to ${req.body.email}`,
+		data: null,
+	});
+});
+
 export const authController = {
 	registerUser,
 	loginUser,
@@ -196,5 +218,7 @@ export const authController = {
 	refreshToken,
 	googleLogin,
 	forgotPassword,
-	resetPassword
+	resetPassword,
+	verifyEmail,
+	resendVerificationOtp
 };

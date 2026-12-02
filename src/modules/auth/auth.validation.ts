@@ -100,10 +100,32 @@ const resetPasswordZodSchema = z.object({
         .max(32, "Password cannot exceed 32 characters"),
 });
 
+const verifyEmailZodSchema = z.object({
+    email: z
+        .string({ error: "Email is required" })
+        .trim()
+        .toLowerCase()
+        .email("Invalid email format"),
+    otp: z
+        .string({ error: "OTP is required" })
+        .trim()
+        .length(6, "OTP must be exactly 6 digits"),
+});
+
+const resendVerificationZodSchema = z.object({
+    email: z
+        .string({ error: "Email is required" })
+        .trim()
+        .toLowerCase()
+        .email("Invalid email format"),
+});
+
 export const authValidation = {
     registerUserZodSchema,
     loginUserZodSchema,
     googleLoginZodSchema,
     forgotPasswordZodSchema,
-    resetPasswordZodSchema
+    resetPasswordZodSchema,
+    verifyEmailZodSchema,
+    resendVerificationZodSchema
 };
