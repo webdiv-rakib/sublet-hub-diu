@@ -4,6 +4,7 @@ import config from "./config";
 import { prisma } from "./lib/prisma";
 import { seedUsers } from "./utils/seed";
 import { redisClient } from "./lib/redis";
+import { transporter } from "./lib/nodeMailer";
 
 
 async function main() {
@@ -12,6 +13,8 @@ async function main() {
 		console.log("Connected to the database successfully");
 		await redisClient.connect();
 		console.log("Redis Connected Successfully");
+		await transporter.verify();
+		console.log("Nodemailer Connected Successfully");
 		await seedUsers();
 		app.listen(config.port, () => {
 			console.log(`Server is running on port:${config.port}`);
