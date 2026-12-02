@@ -3,6 +3,9 @@ import { NextFunction, Request, Response } from "express";
 import { catchAsync } from "../../utils/catchAsync";
 import { authService } from "./auth.service";
 import { sendResponse } from "../../utils/sendResponse";
+import { IRequestUser } from './auth.interface';
+import { AppError } from '../../utils/AppError';
+import config from '../../config';
 
 const registerUser = catchAsync(
     async (req: Request, res: Response, next: NextFunction) => {
@@ -68,60 +71,67 @@ const loginUser = catchAsync(
     }
 );
 
-// const getMe = catchAsync(
-//     async (req: Request, res: Response, next: NextFunction) => {
-//         const user = req.user as unknown as IRequestUser
+const getMe = catchAsync(
+    async (req: Request, res: Response, next: NextFunction) => {
+        const user = req.user as unknown as IRequestUser
 
-//         if (!user) {
-//             throw new Error('User information is missing in the request')
-//         }
+        if (!user) {
+            throw new Error('User information is missing in the request')
+        }
 
-//         const result = await authService.getMe(user)
-//         sendResponse(res, {
-//             statusCode: httpStatus.OK,
-//             success: true,
-//             message: 'User profile fetched successfully',
-//             data: result,
-//         })
-//     }
-// );
+        const result = await authService.getMe(user)
+        sendResponse(res, {
+            statusCode: httpStatus.OK,
+            success: true,
+            message: 'User profile fetched successfully',
+            data: result,
+        })
+    }
+);
 
-// const refreshToken = catchAsync(
-//     async (req: Request, res: Response, next: NextFunction) => {
-//         if (!req.cookies.refreshToken) {
-//             throw new Error('Refresh token is missing')
-//         }
-//         const result = await authService.refreshToken(req.cookies.refreshToken)
-//         const { accessToken, refreshToken: newRefreshToken } = result
+const refreshToken = catchAsync(async (req: Request, res: Response) => {
+    const token =
+        req.cookies?.refreshToken ||
+        req.body?.refreshToken ||
+        req.headers?.authorization;
 
-//         res.cookie("accessToken", accessToken, {
-//             httpOnly: true,
-//             secure: false,
-//             sameSite: "none",
-//             maxAge: 1000 * 60 * 60 * 24 // 24 hour or 1 day
-//         })
-//         res.cookie("refreshToken", newRefreshToken, {
-//             httpOnly: true,
-//             secure: false,
-//             sameSite: "none",
-//             maxAge: 1000 * 60 * 60 * 24 * 7 // 7 days
-//         })
+    if (!token) {
+        throw new AppError(httpStatus.UNAUTHORIZED, 'Refresh token is missing');
+    }
 
-//         sendResponse(res, {
-//             statusCode: httpStatus.OK,
-//             success: true,
-//             message: 'New tokens generated successfully',
-//             data: {
-//                 accessToken,
-//                 refreshToken: newRefreshToken,
-//             },
-//         })
-//     }
-// );
+    const result = await authService.refreshToken(token);
+    const { accessToken, refreshToken: newRefreshToken } = result;
+
+    const isProduction = config.node_env === 'production';
+
+    res.cookie('accessToken', accessToken, {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: isProduction ? 'none' : 'lax',
+        maxAge: 1000 * 60 * 60 * 24, // 1 day
+    });
+
+    res.cookie('refreshToken', newRefreshToken, {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: isProduction ? 'none' : 'lax',
+        maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+    });
+
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: 'New tokens generated successfully',
+        data: {
+            accessToken,
+            refreshToken: newRefreshToken,
+        },
+    });
+});
 
 export const authController = {
     registerUser,
     loginUser,
-    // getMe,
-    // refreshToken
+    getMe,
+    refreshToken
 }

@@ -137,70 +137,93 @@ const loginUser = async (payload: ILoginUserPayload) => {
     };
 };
 
-// const getMe = async (user: IRequestUser) => {
-//     const isUserExists = await prisma.user.findUnique({
-//         where: {
-//             id: user.userId
-//         },
-//         include: {
-//             patient: true
-//         },
-//         omit: {
-//             password: true
-//         }
-//     });
-//     if (!isUserExists) {
-//         throw new Error('User not found')
-//     };
-//     return isUserExists
-// };
+const getMe = async (user: IRequestUser) => {
+    const isUserExists = await prisma.user.findUnique({
+        where: {
+            id: user.userId
+        },
+        include: {
+            profile: true
+        },
+        omit: {
+            password: true
+        }
+    });
+    if (!isUserExists) {
+        throw new Error('User not found')
+    };
+    return isUserExists
+};
 
-// const refreshToken = async (token: string) => {
-//     const verifiedRefreshToken = jwtUtils.verifyToken(token, config.jwt_refresh_secret)
+const refreshToken = async (token: string) => {
+  const verifiedRefreshToken = jwtUtils.verifyToken(
+    token,
+    config.jwt_refresh_secret
+  );
 
-//     if (!verifiedRefreshToken.success || !verifiedRefreshToken.data) {
-//         throw new Error(config.node_env === 'development' ? verifiedRefreshToken.error : 'Invalid refresh token')
-//     }
+  if (!verifiedRefreshToken.success || !verifiedRefreshToken.data) {
+    throw new AppError(
+      httpStatus.UNAUTHORIZED,
+      config.node_env === 'development'
+        ? verifiedRefreshToken.error || 'Invalid refresh token'
+        : 'Invalid or expired refresh token'
+    );
+  }
 
-//     const data = verifiedRefreshToken.data as JwtPayload
+  const data = verifiedRefreshToken.data as JwtPayload;
 
-//     const user = await prisma.user.findUnique({
-//         where: { id: data.userId },
-//     })
+  const user = await prisma.user.findUnique({
+    where: { id: data.userId },
+  });
 
-//     if (!user || user.isDeleted || user.status !== UserStatus.ACTIVE) {
-//         throw new Error('User is inactive or not found')
-//     }
+  if (!user || user.status !== UserStatus.ACTIVE) {
+    throw new AppError(
+      httpStatus.UNAUTHORIZED,
+      'User account is inactive or no longer exists'
+    );
+  }
 
-//     const jwtPayload = {
-//         userId: user.id,
-//         name: user.name,
-//         email: user.email,
-//         role: user.role
-//     }
+  // Invalidate token if the user changed their password after this token was issued
+  if (user.passwordChangedAt && data.iat) {
+    const passwordChangedTimestamp = Math.floor(
+      user.passwordChangedAt.getTime() / 1000
+    );
+    if (passwordChangedTimestamp > data.iat) {
+      throw new AppError(
+        httpStatus.UNAUTHORIZED,
+        'Password was recently changed. Please log in again.'
+      );
+    }
+  }
 
-//     const accessToken = jwtUtils.createToken(
-//         jwtPayload,
-//         config.jwt_access_secret,
-//         config.jwt_access_expires_in as SignOptions
-//     );
+  const jwtPayload = {
+    userId: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  };
 
-//     const refreshToken = jwtUtils.createToken(
-//         jwtPayload,
-//         config.jwt_refresh_secret,
-//         config.jwt_refresh_expires_in as SignOptions
-//     );
+  const accessToken = jwtUtils.createToken(
+    jwtPayload,
+    config.jwt_access_secret,
+    config.jwt_access_expires_in as SignOptions
+  );
 
-//     return {
-//         accessToken,
-//         refreshToken
-//     }
-// }
+  const newRefreshToken = jwtUtils.createToken(
+    jwtPayload,
+    config.jwt_refresh_secret,
+    config.jwt_refresh_expires_in as SignOptions
+  );
 
+  return {
+    accessToken,
+    refreshToken: newRefreshToken,
+  };
+};
 
 export const authService = {
     registerUser,
     loginUser,
-    // getMe,
-    // refreshToken
+    getMe,
+    refreshToken
 }
