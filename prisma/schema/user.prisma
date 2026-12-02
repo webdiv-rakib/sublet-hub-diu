@@ -1,18 +1,25 @@
 model User {
-    id                 String     @id @default(uuid())
-    name               String
-    email              String
-    password           String
-    emailVerified      Boolean    @default(false)
-    role               Role       @default(PATIENT)
-    status             UserStatus @default(ACTIVE)
-    needPasswordChange Boolean    @default(false)
-    isDeleted          Boolean    @default(false)
-    deletedAt          DateTime?
-    createdAt          DateTime   @default(now())
-    updatedAt          DateTime   @updatedAt
-    patient            Patient?
+  id                String      @id @default(uuid())
+  name              String
+  email             String      @unique
+  password          String?     // Nullable for GCP Google OAuth users
+  role              Role        @default(TENANT)
+  status            UserStatus  @default(ACTIVE)
+  googleId          String?     @unique
+  avatar            String?
+  isEmailVerified   Boolean     @default(false)
+  passwordChangedAt DateTime?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
 
-    @@unique([email])
-    @@map("users")
+  profile           Profile?
+  listings          Listing[]           @relation("LandlordListings")
+  applications      RentalApplication[] @relation("TenantApplications")
+  payments          Payment[]           @relation("TenantPayments")
+  reviews           Review[]            @relation("TenantReviews")
+
+  @@index([email, role])
+  @@index([googleId])
+  @@index([status])
+  @@map("users")
 }

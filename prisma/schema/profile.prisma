@@ -1,0 +1,20 @@
+model Profile {
+  id                  String    @id @default(uuid())
+  userId              String    @unique
+  phoneNumber         String?   @unique
+  bio                 String?
+  gender              Gender?
+  dateOfBirth         DateTime?
+  address             String?
+  occupation          String?
+  nidOrPassportNumber String?
+  isIdentityVerified  Boolean   @default(false)
+  emergencyContact    String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([phoneNumber])
+  @@map("profiles")
+}

@@ -1,0 +1,26 @@
+model Listing {
+  id               String        @id @default(uuid())
+  landlordId       String
+  title            String
+  description      String
+  location         String
+  city             String
+  rentAmount       Float
+  depositAmount    Float
+  roomType         RoomType
+  preferredGender  Gender?
+  amenities        String[]
+  images           String[]
+  availableFrom    DateTime
+  status           ListingStatus @default(PENDING_VERIFICATION)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  landlord         User                @relation("LandlordListings", fields: [landlordId], references: [id], onDelete: Cascade)
+  applications     RentalApplication[]
+  reviews          Review[]
+
+  @@index([city, status, rentAmount])
+  @@index([landlordId])
+  @@map("listings")
+}

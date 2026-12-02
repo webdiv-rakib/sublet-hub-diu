@@ -1,18 +1,47 @@
 enum Role {
-    SUPER_ADMIN
+    TENANT
+    LANDLORD
     ADMIN
-    DOCTOR
-    PATIENT
 }
 
 enum UserStatus {
-    ACTIVE
-    BLOCKED
-    DELETED
+  ACTIVE
+  BLOCKED
+  PENDING_VERIFICATION
 }
 
 enum Gender {
-    MALE
-    FEMALE
-    OTHER
+  MALE
+  FEMALE
+  OTHER
 }
+
+enum RoomType {
+  SINGLE_ROOM
+  SHARED_SEAT
+  ENTIRE_FLAT
+  STUDIO
+}
+
+enum ListingStatus {
+  PENDING_VERIFICATION
+  AVAILABLE
+  OCCUPIED
+  BLOCKED
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CONFIRMED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+

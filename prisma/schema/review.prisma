@@ -1,0 +1,16 @@
+model Review {
+    id        String   @id @default(uuid())
+    listingId String
+    tenantId  String
+    rating    Int // Validated 1 to 5 via Zod
+    comment   String
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+    tenant  User    @relation("TenantReviews", fields: [tenantId], references: [id], onDelete: Cascade)
+
+    @@unique([listingId, tenantId])
+    @@index([listingId])
+    @@map("reviews")
+}

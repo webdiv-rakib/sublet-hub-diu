@@ -5,10 +5,14 @@ export interface ILoginUserPayload {
     password: string
 }
 
-export interface IRegisterPatientPayload {
-    name: string,
-    email: string,
-    password: string
+export interface IRegisterUserPayload {
+    name: string;
+    email: string;
+    password: string;
+    role?: 'TENANT' | 'LANDLORD';
+    phoneNumber?: string;
+    gender?: 'MALE' | 'FEMALE' | 'OTHER';
+    occupation?: string;
 }
 
 export interface IRequestUser {

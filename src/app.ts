@@ -17,7 +17,7 @@ app.use(cors({
     credentials: true
 }));
 app.get('/', (req: Request, res: Response) => {
-    res.send("Healthcare management system")
+    res.send("DIU Sublet Hub")
 });
 
 app.use('/api/v1/auth', authRoutes);
