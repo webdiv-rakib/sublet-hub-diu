@@ -163,31 +163,27 @@ const googleLogin = catchAsync(
 	},
 );
 
-const forgotPassword = catchAsync(
-	async (req: Request, res: Response) => {
-		const result = await authService.forgotPassword(req.body);
+const forgotPassword = catchAsync(async (req: Request, res: Response) => {
+	const result = await authService.forgotPassword(req.body);
 
-		sendResponse(res, {
-			statusCode: httpStatus.OK,
-			success: true,
-			message: `OTP sent to email: ${req.body.email}`,
-			data: result, // Returns { otp } in development, null in production
-		});
-	}
-);
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: `OTP sent to email: ${req.body.email}`,
+		data: result, // Returns { otp } in development, null in production
+	});
+});
 
-const resetPassword = catchAsync(
-	async (req: Request, res: Response) => {
-		await authService.resetPassword(req.body);
+const resetPassword = catchAsync(async (req: Request, res: Response) => {
+	await authService.resetPassword(req.body);
 
-		sendResponse(res, {
-			statusCode: httpStatus.OK,
-			success: true,
-			message: "Password changed successfully",
-			data: null,
-		});
-	}
-);
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: "Password changed successfully",
+		data: null,
+	});
+});
 
 const verifyEmail = catchAsync(async (req: Request, res: Response) => {
 	const result = await authService.verifyEmail(req.body);
@@ -200,16 +196,18 @@ const verifyEmail = catchAsync(async (req: Request, res: Response) => {
 	});
 });
 
-const resendVerificationOtp = catchAsync(async (req: Request, res: Response) => {
-	await authService.resendVerificationOtp(req.body);
+const resendVerificationOtp = catchAsync(
+	async (req: Request, res: Response) => {
+		await authService.resendVerificationOtp(req.body);
 
-	sendResponse(res, {
-		statusCode: httpStatus.OK,
-		success: true,
-		message: `Verification OTP resent to ${req.body.email}`,
-		data: null,
-	});
-});
+		sendResponse(res, {
+			statusCode: httpStatus.OK,
+			success: true,
+			message: `Verification OTP resent to ${req.body.email}`,
+			data: null,
+		});
+	},
+);
 
 export const authController = {
 	registerUser,
@@ -220,5 +218,5 @@ export const authController = {
 	forgotPassword,
 	resetPassword,
 	verifyEmail,
-	resendVerificationOtp
+	resendVerificationOtp,
 };

@@ -6,7 +6,6 @@ import { seedUsers } from "./utils/seed";
 import { redisClient } from "./lib/redis";
 import { transporter } from "./lib/nodeMailer";
 
-
 async function main() {
 	try {
 		await prisma.$connect();

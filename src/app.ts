@@ -1,6 +1,11 @@
-import httpStatus from 'http-status';
+import httpStatus from "http-status";
 import cookieParser from "cookie-parser";
-import express, { NextFunction, type Application, type Request, type Response } from "express";
+import express, {
+	type NextFunction,
+	type Application,
+	type Request,
+	type Response,
+} from "express";
 import cors from "cors";
 import config from "./config";
 import { globalErrorHandler } from "./middlewares/globalErrorHandler";
@@ -26,7 +31,6 @@ app.get("/", (req: Request, res: Response) => {
 
 app.use("/api/v1/auth", authRoutes);
 
-
 app.get("/test", async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		await redisClient.set("forgot-password-otp:user-1@gmail.com", "123456", {
@@ -46,7 +50,6 @@ app.get("/test", async (req: Request, res: Response, next: NextFunction) => {
 		next(error);
 	}
 });
-
 
 app.use(globalErrorHandler);
 app.use(notFound);

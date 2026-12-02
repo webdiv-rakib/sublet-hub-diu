@@ -12,17 +12,21 @@ import type {
 	IVerifyEmailPayload,
 } from "./auth.interface";
 import config from "../../config";
-import { AuthProvider, Role, UserStatus } from "../../../generated/prisma/enums";
+import {
+	AuthProvider,
+	Role,
+	UserStatus,
+} from "../../../generated/prisma/enums";
 import { jwtUtils } from "../../utils/jwt";
 import type { JwtPayload, SignOptions } from "jsonwebtoken";
 import { AppError } from "../../utils/AppError";
-import { TokenPayload } from "google-auth-library";
+import type { TokenPayload } from "google-auth-library";
 import { googleClient } from "../../lib/googleAuth";
-import crypto from "crypto"
+import crypto from "crypto";
 import { redisClient } from "../../lib/redis";
 import { transporter } from "../../lib/nodeMailer";
-import path from "path"
-import ejs from "ejs"
+import path from "path";
+import ejs from "ejs";
 
 const registerUser = async (payload: IRegisterUserPayload) => {
 	const { name, password, role, phoneNumber, gender, occupation } = payload;
@@ -251,14 +255,14 @@ const googleLogin = async (payload: IGoogleLoginPayload) => {
 		console.log("Google ID Token verification error:", error);
 		throw new AppError(
 			httpStatus.UNAUTHORIZED,
-			"Invalid or expired Google ID token"
+			"Invalid or expired Google ID token",
 		);
 	}
 
 	if (!googleIdTokenPayload) {
 		throw new AppError(
 			httpStatus.UNAUTHORIZED,
-			"Invalid or expired Google ID token"
+			"Invalid or expired Google ID token",
 		);
 	}
 
@@ -269,7 +273,7 @@ const googleLogin = async (payload: IGoogleLoginPayload) => {
 	if (!googleIdTokenPayload.name) {
 		throw new AppError(
 			httpStatus.BAD_REQUEST,
-			"Google account user name not found"
+			"Google account user name not found",
 		);
 	}
 
@@ -330,19 +334,19 @@ const googleLogin = async (payload: IGoogleLoginPayload) => {
 	const accessToken = jwtUtils.createToken(
 		jwtPayload,
 		config.jwt_access_secret,
-		config.jwt_access_expires_in as SignOptions
+		config.jwt_access_expires_in as SignOptions,
 	);
 	const refreshToken = jwtUtils.createToken(
 		jwtPayload,
 		config.jwt_refresh_secret,
-		config.jwt_refresh_expires_in as SignOptions
+		config.jwt_refresh_expires_in as SignOptions,
 	);
 
 	// Send welcome or sign-in notification email
 	try {
 		const templatePath = path.join(
 			process.cwd(),
-			"src/templates/google-login.ejs"
+			"src/templates/google-login.ejs",
 		);
 
 		const html = await ejs.renderFile(templatePath, {
@@ -394,10 +398,13 @@ const forgotPassword = async (payload: IForgotPassword) => {
 		throw new AppError(httpStatus.FORBIDDEN, "This user account is blocked");
 	}
 
-	if (isUserExist.authProvider === AuthProvider.GOOGLE && !isUserExist.password) {
+	if (
+		isUserExist.authProvider === AuthProvider.GOOGLE &&
+		!isUserExist.password
+	) {
 		throw new AppError(
 			httpStatus.BAD_REQUEST,
-			"This account uses Google Sign-In and does not have a password to reset"
+			"This account uses Google Sign-In and does not have a password to reset",
 		);
 	}
 
@@ -414,7 +421,7 @@ const forgotPassword = async (payload: IForgotPassword) => {
 	try {
 		const templatePath = path.join(
 			process.cwd(),
-			"src/templates/forgot-password.ejs"
+			"src/templates/forgot-password.ejs",
 		);
 
 		const html = await ejs.renderFile(templatePath, {
@@ -433,7 +440,7 @@ const forgotPassword = async (payload: IForgotPassword) => {
 		await redisClient.del(key);
 		throw new AppError(
 			httpStatus.INTERNAL_SERVER_ERROR,
-			"Failed to send password reset email. Please try again later."
+			"Failed to send password reset email. Please try again later.",
 		);
 	}
 
@@ -460,10 +467,13 @@ const resetPassword = async (payload: IResetPassword) => {
 		throw new AppError(httpStatus.FORBIDDEN, "This user account is blocked");
 	}
 
-	if (isUserExist.authProvider === AuthProvider.GOOGLE && !isUserExist.password) {
+	if (
+		isUserExist.authProvider === AuthProvider.GOOGLE &&
+		!isUserExist.password
+	) {
 		throw new AppError(
 			httpStatus.BAD_REQUEST,
-			"This account uses Google Sign-In and does not have a password to reset"
+			"This account uses Google Sign-In and does not have a password to reset",
 		);
 	}
 
@@ -480,7 +490,7 @@ const resetPassword = async (payload: IResetPassword) => {
 
 	const hashedNewPassword = await bcrypt.hash(
 		newPassword,
-		Number(config.bcrypt_salt_rounds)
+		Number(config.bcrypt_salt_rounds),
 	);
 
 	await prisma.user.update({
@@ -495,7 +505,7 @@ const resetPassword = async (payload: IResetPassword) => {
 
 	const templatePath = path.join(
 		process.cwd(),
-		"src/templates/reset-password.ejs"
+		"src/templates/reset-password.ejs",
 	);
 
 	const html = await ejs.renderFile(templatePath, {
@@ -528,7 +538,7 @@ const sendVerificationOtpEmail = async (email: string, name: string) => {
 
 	const templatePath = path.join(
 		process.cwd(),
-		"src/templates/verify-email.ejs"
+		"src/templates/verify-email.ejs",
 	);
 
 	const html = await ejs.renderFile(templatePath, {
@@ -575,7 +585,7 @@ const verifyEmail = async (payload: IVerifyEmailPayload) => {
 	if (!redisOtp) {
 		throw new AppError(
 			httpStatus.BAD_REQUEST,
-			"Verification OTP has expired or is invalid"
+			"Verification OTP has expired or is invalid",
 		);
 	}
 
@@ -597,7 +607,7 @@ const verifyEmail = async (payload: IVerifyEmailPayload) => {
 	try {
 		const templatePath = path.join(
 			process.cwd(),
-			"src/templates/email-verified.ejs"
+			"src/templates/email-verified.ejs",
 		);
 
 		const html = await ejs.renderFile(templatePath, {
@@ -654,5 +664,5 @@ export const authService = {
 	forgotPassword,
 	resetPassword,
 	verifyEmail,
-	resendVerificationOtp
+	resendVerificationOtp,
 };
