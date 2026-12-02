@@ -43,3 +43,8 @@ export interface IVerifyEmailPayload {
 export interface IResendVerificationPayload {
 	email: string;
 }
+
+export interface IChangePasswordPayload {
+	oldPassword: string;
+	newPassword: string;
+}

@@ -120,6 +120,21 @@ const resendVerificationZodSchema = z.object({
 		.email("Invalid email format"),
 });
 
+const changePasswordZodSchema = z
+	.object({
+		oldPassword: z
+			.string({ error: "Old password is required" })
+			.min(1, "Old password cannot be empty"),
+		newPassword: z
+			.string({ error: "New password is required" })
+			.min(6, "New password must be at least 6 characters long")
+			.max(64, "New password cannot exceed 64 characters"),
+	})
+	.refine((data) => data.oldPassword !== data.newPassword, {
+		message: "New password must be different from your current password",
+		path: ["newPassword"],
+	});
+
 export const authValidation = {
 	registerUserZodSchema,
 	loginUserZodSchema,
@@ -128,4 +143,5 @@ export const authValidation = {
 	resetPasswordZodSchema,
 	verifyEmailZodSchema,
 	resendVerificationZodSchema,
+	changePasswordZodSchema,
 };

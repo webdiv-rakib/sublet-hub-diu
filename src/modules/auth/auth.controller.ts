@@ -6,43 +6,17 @@ import { sendResponse } from "../../utils/sendResponse";
 import type { IRequestUser } from "./auth.interface";
 import { AppError } from "../../utils/AppError";
 import config from "../../config";
-import { authValidation } from "./auth.validation";
 
-const registerUser = catchAsync(
-	async (req: Request, res: Response, next: NextFunction) => {
-		const payload = authValidation.registerUserZodSchema.safeParse(req.body);
-		if (!payload.success) {
-			throw new Error(payload.error.issues[0]?.message);
-		}
-		const result = await authService.registerUser(payload.data as any);
-		const { accessToken, refreshToken, user, profile } = result;
+const registerUser = catchAsync(async (req: Request, res: Response) => {
+	const result = await authService.registerUser(req.body);
 
-		res.cookie("accessToken", accessToken, {
-			httpOnly: true,
-			secure: false,
-			sameSite: "lax",
-			maxAge: 1000 * 60 * 60 * 24,
-		});
-		res.cookie("refreshToken", refreshToken, {
-			httpOnly: true,
-			secure: false,
-			sameSite: "lax",
-			maxAge: 1000 * 60 * 60 * 24 * 7,
-		});
-
-		sendResponse(res, {
-			statusCode: httpStatus.CREATED,
-			success: true,
-			message: "User register successfully",
-			data: {
-				accessToken,
-				refreshToken,
-				user,
-				profile,
-			},
-		});
-	},
-);
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: result.message,
+		data: { email: result.email },
+	});
+});
 
 const loginUser = catchAsync(
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -187,12 +161,30 @@ const resetPassword = catchAsync(async (req: Request, res: Response) => {
 
 const verifyEmail = catchAsync(async (req: Request, res: Response) => {
 	const result = await authService.verifyEmail(req.body);
+	const { accessToken, refreshToken, user, profile } = result;
+
+	// Set cookies just like loginUser
+	res.cookie("accessToken", accessToken, {
+		secure: config.node_env === "production",
+		httpOnly: true,
+		sameSite: config.node_env === "production" ? "none" : "lax",
+	});
+	res.cookie("refreshToken", refreshToken, {
+		secure: config.node_env === "production",
+		httpOnly: true,
+		sameSite: config.node_env === "production" ? "none" : "lax",
+	});
 
 	sendResponse(res, {
-		statusCode: httpStatus.OK,
+		statusCode: httpStatus.CREATED,
 		success: true,
-		message: "Email verified successfully",
-		data: result,
+		message: "Email verified and account created successfully",
+		data: {
+			user,
+			profile,
+			accessToken,
+			refreshToken,
+		},
 	});
 });
 
@@ -209,6 +201,38 @@ const resendVerificationOtp = catchAsync(
 	},
 );
 
+const logoutUser = catchAsync(async (req: Request, res: Response) => {
+	const cookieOptions = {
+		secure: config.node_env === "production",
+		httpOnly: true,
+		sameSite: (config.node_env === "production" ? "none" : "lax") as
+			| "none"
+			| "lax",
+	};
+
+	res.clearCookie("accessToken", cookieOptions);
+	res.clearCookie("refreshToken", cookieOptions);
+
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: "User logged out successfully",
+		data: null,
+	});
+});
+
+const changePassword = catchAsync(async (req: Request, res: Response) => {
+	const userId = req.user?.userId as string;
+	await authService.changePassword(userId, req.body);
+
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: "Password changed successfully",
+		data: null,
+	});
+});
+
 export const authController = {
 	registerUser,
 	loginUser,
@@ -219,4 +243,6 @@ export const authController = {
 	resetPassword,
 	verifyEmail,
 	resendVerificationOtp,
+	logoutUser,
+	changePassword,
 };

@@ -2,6 +2,7 @@ import httpStatus from "http-status";
 import bcrypt from "bcryptjs";
 import { prisma } from "../../lib/prisma";
 import type {
+	IChangePasswordPayload,
 	IForgotPassword,
 	IGoogleLoginPayload,
 	ILoginUserPayload,
@@ -50,52 +51,62 @@ const registerUser = async (payload: IRegisterUserPayload) => {
 		Number(config.bcrypt_salt_rounds),
 	);
 
-	const createdUser = await prisma.user.create({
-		data: {
-			name,
-			email,
-			password: hashedPassword,
-			role: role || Role.TENANT,
-			status: UserStatus.ACTIVE,
-			isEmailVerified: false,
-			profile: {
-				create: {
-					...(phoneNumber && { phoneNumber }),
-					...(gender && { gender }),
-					...(occupation && { occupation }),
-				},
-			},
-		},
-		omit: { password: true },
-		include: { profile: true },
-	});
+	const otp = crypto.randomInt(100000, 1000000).toString();
+	const key = `pending-registration:${email}`;
 
-	await sendVerificationOtpEmail(createdUser.email, createdUser.name);
-	const { profile, ...user } = createdUser;
-
-	const jwtPayload = {
-		userId: user.id,
-		name: user.name,
-		email: user.email,
-		role: user.role,
+	const pendingData = {
+		name,
+		email,
+		password: hashedPassword,
+		role: role || Role.TENANT,
+		phoneNumber: phoneNumber || null,
+		gender: gender || null,
+		occupation: occupation || null,
+		otp,
 	};
 
-	const accessToken = jwtUtils.createToken(
-		jwtPayload,
-		config.jwt_access_secret,
-		config.jwt_access_expires_in as SignOptions,
-	);
-	const refreshToken = jwtUtils.createToken(
-		jwtPayload,
-		config.jwt_refresh_secret,
-		config.jwt_refresh_expires_in as SignOptions,
-	);
+	await redisClient.set(key, JSON.stringify(pendingData), {
+		expiration: {
+			type: "EX",
+			value: 5 * 60, // ৫ মিনিট মেয়াদ
+		},
+	});
+
+	try {
+		const templatePath = path.join(
+			process.cwd(),
+			"src/templates/verify-email.ejs",
+		);
+
+		const html = await ejs.renderFile(templatePath, {
+			name,
+			OTP: otp,
+		});
+
+		await transporter.sendMail({
+			from: `"SubletHub" <${config.smtp_sender}>`,
+			to: email,
+			subject: "SubletHub — Verify Your Email Address",
+			text: `Hi ${name}, your SubletHub email verification code is ${otp}. It expires in 5 minutes.`,
+			html,
+		});
+	} catch (emailError) {
+		await redisClient.del(key);
+		console.log("Failed to send verification email:", emailError);
+		throw new AppError(
+			httpStatus.INTERNAL_SERVER_ERROR,
+			"Failed to send verification email. Please try again.",
+		);
+	}
+
+	if (config.node_env === "development") {
+		console.log(`[DEV] Registration OTP for ${email}: ${otp}`);
+	}
 
 	return {
-		user,
-		profile,
-		accessToken,
-		refreshToken,
+		email,
+		message:
+			"Verification OTP sent to your email. Please verify within 5 minutes.",
 	};
 };
 
@@ -563,46 +574,73 @@ const verifyEmail = async (payload: IVerifyEmailPayload) => {
 	const email = payload.email.trim().toLowerCase();
 	const { otp } = payload;
 
-	const user = await prisma.user.findUnique({
+	const isUserExists = await prisma.user.findUnique({
 		where: { email },
 	});
 
-	if (!user) {
-		throw new AppError(httpStatus.NOT_FOUND, "No user found with this email");
-	}
-
-	if (user.status === UserStatus.BLOCKED) {
-		throw new AppError(httpStatus.FORBIDDEN, "Your account has been blocked");
-	}
-
-	if (user.isEmailVerified) {
+	if (isUserExists) {
 		throw new AppError(httpStatus.BAD_REQUEST, "Email is already verified");
 	}
 
-	const key = `verify-email-otp:${email}`;
-	const redisOtp = await redisClient.get(key);
+	const key = `pending-registration:${email}`;
+	const rawPendingData = await redisClient.get(key);
 
-	if (!redisOtp) {
+	if (!rawPendingData) {
 		throw new AppError(
 			httpStatus.BAD_REQUEST,
-			"Verification OTP has expired or is invalid",
+			"Registration session expired or invalid. Please register again.",
 		);
 	}
 
-	if (redisOtp !== otp) {
+	const pendingData = JSON.parse(rawPendingData);
+
+	if (pendingData.otp !== otp) {
 		throw new AppError(httpStatus.BAD_REQUEST, "Invalid verification OTP");
 	}
 
-	const updatedUser = await prisma.user.update({
-		where: { email },
+	const createdUser = await prisma.user.create({
 		data: {
+			name: pendingData.name,
+			email: pendingData.email,
+			password: pendingData.password,
+			role: pendingData.role,
+			status: UserStatus.ACTIVE,
 			isEmailVerified: true,
+			profile: {
+				create: {
+					...(pendingData.phoneNumber && {
+						phoneNumber: pendingData.phoneNumber,
+					}),
+					...(pendingData.gender && { gender: pendingData.gender }),
+					...(pendingData.occupation && { occupation: pendingData.occupation }),
+				},
+			},
 		},
 		omit: { password: true },
 		include: { profile: true },
 	});
 
 	await redisClient.del(key);
+
+	const { profile, ...user } = createdUser;
+
+	const jwtPayload = {
+		userId: user.id,
+		name: user.name,
+		email: user.email,
+		role: user.role,
+	};
+
+	const accessToken = jwtUtils.createToken(
+		jwtPayload,
+		config.jwt_access_secret,
+		config.jwt_access_expires_in as SignOptions,
+	);
+	const refreshToken = jwtUtils.createToken(
+		jwtPayload,
+		config.jwt_refresh_secret,
+		config.jwt_refresh_expires_in as SignOptions,
+	);
 
 	try {
 		const templatePath = path.join(
@@ -611,8 +649,8 @@ const verifyEmail = async (payload: IVerifyEmailPayload) => {
 		);
 
 		const html = await ejs.renderFile(templatePath, {
-			name: updatedUser.name,
-			email: updatedUser.email,
+			name: user.name,
+			email: user.email,
 			verifiedAt: new Date().toLocaleString("en-US", {
 				dateStyle: "medium",
 				timeStyle: "short",
@@ -621,38 +659,150 @@ const verifyEmail = async (payload: IVerifyEmailPayload) => {
 
 		await transporter.sendMail({
 			from: `"SubletHub" <${config.smtp_sender}>`,
-			to: updatedUser.email,
+			to: user.email,
 			subject: "SubletHub — Email Verified Successfully",
-			text: `Congratulations ${updatedUser.name}! Your SubletHub email (${updatedUser.email}) has been verified successfully.`,
+			text: `Congratulations ${user.name}! Your SubletHub email (${user.email}) has been verified successfully.`,
 			html,
 		});
 	} catch (emailError) {
 		console.log("Email verification confirmation failed:", emailError);
 	}
 
-	return updatedUser;
+	return {
+		user,
+		profile,
+		accessToken,
+		refreshToken,
+	};
 };
 
 const resendVerificationOtp = async (payload: IResendVerificationPayload) => {
 	const email = payload.email.trim().toLowerCase();
 
-	const user = await prisma.user.findUnique({
+	const isUserExists = await prisma.user.findUnique({
 		where: { email },
 	});
 
+	if (isUserExists) {
+		throw new AppError(httpStatus.BAD_REQUEST, "Email is already verified");
+	}
+
+	const key = `pending-registration:${email}`;
+	const rawPendingData = await redisClient.get(key);
+
+	if (!rawPendingData) {
+		throw new AppError(
+			httpStatus.BAD_REQUEST,
+			"Registration session expired. Please register again.",
+		);
+	}
+
+	const pendingData = JSON.parse(rawPendingData);
+	const newOtp = crypto.randomInt(100000, 1000000).toString();
+	pendingData.otp = newOtp;
+
+	await redisClient.set(key, JSON.stringify(pendingData), {
+		expiration: {
+			type: "EX",
+			value: 5 * 60, // আবার ৫ মিনিট সময় পাবে
+		},
+	});
+
+	const templatePath = path.join(
+		process.cwd(),
+		"src/templates/verify-email.ejs",
+	);
+
+	const html = await ejs.renderFile(templatePath, {
+		name: pendingData.name,
+		OTP: newOtp,
+	});
+
+	await transporter.sendMail({
+		from: `"SubletHub" <${config.smtp_sender}>`,
+		to: email,
+		subject: "SubletHub — Your New Verification Code",
+		text: `Hi ${pendingData.name}, your new SubletHub verification code is ${newOtp}. It expires in 5 minutes.`,
+		html,
+	});
+
+	if (config.node_env === "development") {
+		console.log(`[DEV] Resent Registration OTP for ${email}: ${newOtp}`);
+	}
+};
+
+const changePassword = async (
+	userId: string,
+	payload: IChangePasswordPayload,
+) => {
+	const { oldPassword, newPassword } = payload;
+
+	const user = await prisma.user.findUnique({
+		where: { id: userId },
+	});
+
 	if (!user) {
-		throw new AppError(httpStatus.NOT_FOUND, "No user found with this email");
+		throw new AppError(httpStatus.NOT_FOUND, "User not found");
 	}
 
 	if (user.status === UserStatus.BLOCKED) {
 		throw new AppError(httpStatus.FORBIDDEN, "Your account has been blocked");
 	}
 
-	if (user.isEmailVerified) {
-		throw new AppError(httpStatus.BAD_REQUEST, "Email is already verified");
+	if (user.authProvider === AuthProvider.GOOGLE && !user.password) {
+		throw new AppError(
+			httpStatus.BAD_REQUEST,
+			"This account uses Google Sign-In and does not have a password to change",
+		);
 	}
 
-	await sendVerificationOtpEmail(user.email, user.name);
+	const isOldPasswordMatched = await bcrypt.compare(
+		oldPassword,
+		user.password as string,
+	);
+
+	if (!isOldPasswordMatched) {
+		throw new AppError(httpStatus.UNAUTHORIZED, "Old password is incorrect");
+	}
+
+	const hashedNewPassword = await bcrypt.hash(
+		newPassword,
+		Number(config.bcrypt_salt_rounds),
+	);
+
+	await prisma.user.update({
+		where: { id: user.id },
+		data: {
+			password: hashedNewPassword,
+			passwordChangedAt: new Date(),
+		},
+	});
+
+	try {
+		const templatePath = path.join(
+			process.cwd(),
+			"src/templates/change-password.ejs",
+		);
+
+		const html = await ejs.renderFile(templatePath, {
+			name: user.name,
+			email: user.email,
+			changedAt: new Date().toLocaleString("en-US", {
+				dateStyle: "medium",
+				timeStyle: "short",
+			}),
+		});
+
+		await transporter.sendMail({
+			from: `"SubletHub" <${config.smtp_sender}>`,
+			to: user.email,
+			subject: "SubletHub — Your Password Was Changed",
+			text: `Hi ${user.name}, your SubletHub account password (${user.email}) was changed successfully.`,
+			html,
+		});
+	} catch (emailError) {
+		console.log("Change password confirmation email failed:", emailError);
+	}
 };
 
 export const authService = {
@@ -665,4 +815,5 @@ export const authService = {
 	resetPassword,
 	verifyEmail,
 	resendVerificationOtp,
+	changePassword,
 };
