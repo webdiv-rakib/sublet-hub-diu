@@ -18,6 +18,9 @@ import { TokenPayload } from "google-auth-library";
 import { googleClient } from "../../lib/googleAuth";
 import crypto from "crypto"
 import { redisClient } from "../../lib/redis";
+import { transporter } from "../../lib/nodeMailer";
+import path from "path"
+import ejs from "ejs"
 
 const registerUser = async (payload: IRegisterUserPayload) => {
 	const { name, password, role, phoneNumber, gender, occupation } = payload;
@@ -371,8 +374,31 @@ const forgotPassword = async (payload: IForgotPassword) => {
 		},
 	});
 
-	// TODO: Send email via Nodemailer / Resend utility
-	// await sendEmail({ to: isUserExist.email, subject: "Password Reset OTP", html: ... });
+	try {
+		const templatePath = path.join(
+			process.cwd(),
+			"src/templates/forgot-password.ejs"
+		);
+
+		const html = await ejs.renderFile(templatePath, {
+			name: isUserExist.name,
+			OTP: otp,
+		});
+
+		await transporter.sendMail({
+			from: `"SubletHub" <${config.smtp_sender}>`,
+			to: isUserExist.email,
+			subject: "SubletHub — Password Reset OTP",
+			text: `Hi ${isUserExist.name}, your SubletHub password reset OTP is ${otp}. It expires in 5 minutes.`,
+			html,
+		});
+	} catch (error) {
+		await redisClient.del(key);
+		throw new AppError(
+			httpStatus.INTERNAL_SERVER_ERROR,
+			"Failed to send password reset email. Please try again later."
+		);
+	}
 
 	if (config.node_env === "development") {
 		console.log(`[DEV] Password Reset OTP for ${isUserExist.email}: ${otp}`);
@@ -429,6 +455,27 @@ const resetPassword = async (payload: IResetPassword) => {
 	});
 
 	await redisClient.del(key);
+
+	const templatePath = path.join(
+		process.cwd(),
+		"src/templates/reset-password.ejs"
+	);
+
+	const html = await ejs.renderFile(templatePath, {
+		name: isUserExist.name,
+		updatedAt: new Date().toLocaleString("en-US", {
+			dateStyle: "medium",
+			timeStyle: "short",
+		}),
+	});
+
+	await transporter.sendMail({
+		from: `"SubletHub" <${config.smtp_sender}>`,
+		to: isUserExist.email,
+		subject: "SubletHub — Your Password Was Changed",
+		text: `Hi ${isUserExist.name}, your SubletHub account password has been changed successfully.`,
+		html,
+	});
 };
 
 export const authService = {
