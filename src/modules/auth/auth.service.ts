@@ -537,7 +537,7 @@ const sendVerificationOtpEmail = async (email: string, name: string) => {
 	});
 
 	await transporter.sendMail({
-		from: config.smtp_sender,
+		from: `"SubletHub" <${config.smtp_sender}>`,
 		to: email,
 		subject: "SubletHub — Verify Your Email Address",
 		text: `Hi ${name}, your SubletHub email verification code is ${otp}. It expires in 5 minutes.`,
@@ -610,7 +610,7 @@ const verifyEmail = async (payload: IVerifyEmailPayload) => {
 		});
 
 		await transporter.sendMail({
-			from: config.smtp_sender,
+			from: `"SubletHub" <${config.smtp_sender}>`,
 			to: updatedUser.email,
 			subject: "SubletHub — Email Verified Successfully",
 			text: `Congratulations ${updatedUser.name}! Your SubletHub email (${updatedUser.email}) has been verified successfully.`,
