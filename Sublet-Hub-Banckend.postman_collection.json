@@ -73,7 +73,7 @@
           "response": []
         },
         {
-          "name": "User Login Copy",
+          "name": "Logged in user profile",
           "request": {
             "method": "GET",
             "header": [],
@@ -203,7 +203,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"email\":\"abunayimmohammadrakib@gmail.com\",\r\n    \"newPassword\":\"Password@1234\",\r\n    \"otp\":\"300124\"\r\n}",
+              "raw": "{\r\n    \"email\":\"abunayimmohammadrakib@gmail.com\",\r\n    \"newPassword\":\"Password@1234\",\r\n    \"otp\":\"791695\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -265,7 +265,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"email\":\"abunayimmohammadrakib@gmail.com\",\r\n    \"otp\":\"609990\"\r\n}",
+              "raw": "{\r\n    \"email\":\"abunayimmohammadrakib@gmail.com\",\r\n    \"otp\":\"831810\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -284,6 +284,68 @@
                 "v1",
                 "auth",
                 "verify-email"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "User Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\":\"abunayimmohammadrakib@gmail.com\",\r\n    \"otp\":\"609990\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/auth/logout",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"oldPassword\": \"Password@123\",\r\n  \"newPassword\": \"Password@1234\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/auth/change-password",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "change-password"
               ]
             }
           },
