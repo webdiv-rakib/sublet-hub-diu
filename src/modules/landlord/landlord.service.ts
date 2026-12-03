@@ -3,8 +3,9 @@ import type { UploadApiResponse } from "cloudinary";
 import { cloudinary } from "../../lib/cloudinary";
 import { prisma } from "../../lib/prisma";
 import { UserStatus } from "../../../generated/prisma/enums";
-import { ICreateListingPayload } from "./landlord.interface";
+import { ICreateListingPayload, IGetMyListingsQuery } from "./landlord.interface";
 import { AppError } from "../../utils/AppError";
+import { Prisma } from "../../../generated/prisma/browser";
 
 const uploadBufferToCloudinary = (buffer: Buffer): Promise<UploadApiResponse> => {
     return new Promise((resolve, reject) => {
@@ -88,6 +89,99 @@ const createListing = async (
     return newListing;
 };
 
+const getMyListings = async (
+    landlordId: string,
+    query: IGetMyListingsQuery,
+) => {
+    const {
+        searchTerm,
+        status,
+        roomType,
+        city,
+        page = "1",
+        limit = "10",
+        sortBy = "createdAt",
+        sortOrder = "desc",
+    } = query;
+
+    const pageNumber = Math.max(1, Number(page) || 1);
+    const limitNumber = Math.min(100, Math.max(1, Number(limit) || 10));
+    const skip = (pageNumber - 1) * limitNumber;
+
+    const andConditions: Prisma.ListingWhereInput[] = [
+        { landlordId },
+    ];
+
+    if (searchTerm) {
+        andConditions.push({
+            OR: [
+                { title: { contains: searchTerm, mode: "insensitive" } },
+                { location: { contains: searchTerm, mode: "insensitive" } },
+                { city: { contains: searchTerm, mode: "insensitive" } },
+            ],
+        });
+    }
+
+    if (status) {
+        andConditions.push({ status });
+    }
+
+    if (roomType) {
+        andConditions.push({ roomType });
+    }
+
+    if (city) {
+        andConditions.push({
+            city: { contains: city, mode: "insensitive" },
+        });
+    }
+
+    const whereConditions: Prisma.ListingWhereInput = { AND: andConditions };
+
+    const allowedSortFields = [
+        "createdAt",
+        "updatedAt",
+        "rentAmount",
+        "availableFrom",
+        "title",
+    ];
+    const safeSortBy = allowedSortFields.includes(sortBy) ? sortBy : "createdAt";
+    const safeSortOrder = sortOrder === "asc" ? "asc" : "desc";
+
+    const [listings, total] = await Promise.all([
+        prisma.listing.findMany({
+            where: whereConditions,
+            skip,
+            take: limitNumber,
+            orderBy: {
+                [safeSortBy]: safeSortOrder,
+            },
+            include: {
+                _count: {
+                    select: {
+                        applications: true,
+                        reviews: true,
+                    },
+                },
+            },
+        }),
+        prisma.listing.count({
+            where: whereConditions,
+        }),
+    ]);
+
+    return {
+        meta: {
+            page: pageNumber,
+            limit: limitNumber,
+            total,
+            totalPages: Math.ceil(total / limitNumber),
+        },
+        data: listings,
+    };
+};
+
 export const landlordService = {
     createListing,
+    getMyListings
 };

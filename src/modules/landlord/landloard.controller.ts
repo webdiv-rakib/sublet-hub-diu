@@ -5,6 +5,7 @@ import { sendResponse } from "../../utils/sendResponse";
 import { landlordService } from "./landlord.service";
 import { AppError } from "../../utils/AppError";
 import { landlordValidation } from "./landloard.validation";
+import { IGetMyListingsQuery } from "./landlord.interface";
 
 const createListing = catchAsync(async (req: Request, res: Response) => {
     if (!req.body?.data) {
@@ -52,6 +53,23 @@ const createListing = catchAsync(async (req: Request, res: Response) => {
     });
 });
 
+const getMyListings = catchAsync(async (req: Request, res: Response) => {
+    const landlordId = req.user?.userId as string;
+    const result = await landlordService.getMyListings(
+        landlordId,
+        req.query as IGetMyListingsQuery,
+    );
+
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: "Landlord listings retrieved successfully",
+        meta: result.meta,
+        data: result.data,
+    });
+});
+
 export const landlordController = {
     createListing,
+    getMyListings
 };

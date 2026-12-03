@@ -14,4 +14,10 @@ router.post(
     landlordController.createListing,
 );
 
+router.get(
+    "/listings",
+    auth(Role.LANDLORD),
+    landlordController.getMyListings,
+);
+
 export const landlordRoutes = router;

@@ -1,4 +1,4 @@
-import { Gender, RoomType } from "../../../generated/prisma/enums";
+import { Gender, ListingStatus, RoomType } from "../../../generated/prisma/enums";
 
 export interface ICreateListingPayload {
     title: string;
@@ -11,4 +11,15 @@ export interface ICreateListingPayload {
     preferredGender?: Gender;
     amenities: string[];
     availableFrom: string;
+}
+
+export interface IGetMyListingsQuery {
+    searchTerm?: string;
+    status?: ListingStatus;
+    roomType?: RoomType;
+    city?: string;
+    page?: string;
+    limit?: string;
+    sortBy?: string;
+    sortOrder?: "asc" | "desc";
 }
