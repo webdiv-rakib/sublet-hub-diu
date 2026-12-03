@@ -9,32 +9,39 @@ import { landlordValidation } from "./landloard.validation";
 const router = Router();
 
 router.post(
-	"/listings",
-	auth(Role.LANDLORD),
-	upload.array("images", 5),
-	landlordController.createListing,
+    "/listings",
+    auth(Role.LANDLORD),
+    upload.array("images", 5),
+    landlordController.createListing,
 );
 
 router.get("/listings", auth(Role.LANDLORD), landlordController.getMyListings);
 
 router.get(
-	"/listings/:listingId",
-	auth(Role.LANDLORD),
-	landlordController.getSingleMyListing,
+    "/listings/:listingId",
+    auth(Role.LANDLORD),
+    landlordController.getSingleMyListing,
 );
 
 router.patch(
-	"/listings/:listingId",
-	auth(Role.LANDLORD),
-	validateRequest(landlordValidation.updateListingZodSchema),
-	landlordController.updateListing,
+    "/listings/:listingId",
+    auth(Role.LANDLORD),
+    validateRequest(landlordValidation.updateListingZodSchema),
+    landlordController.updateListing,
 );
 
 router.patch(
-	"/listings/:listingId/images",
-	auth(Role.LANDLORD),
-	upload.array("images", 5),
-	landlordController.updateListingImages,
+    "/listings/:listingId/images",
+    auth(Role.LANDLORD),
+    upload.array("images", 5),
+    landlordController.updateListingImages,
+);
+
+router.patch(
+    "/listings/:listingId/status",
+    auth(Role.LANDLORD),
+    validateRequest(landlordValidation.updateListingStatusZodSchema),
+    landlordController.updateListingStatus,
 );
 
 export const landlordRoutes = router;

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { UserStatus } from "../../../generated/prisma/enums";
+import { ListingStatus, UserStatus } from "../../../generated/prisma/enums";
 
 const verifyUserIdentityZodSchema = z.object({
 	isIdentityVerified: z.boolean({
@@ -13,7 +13,14 @@ const updateUserStatusZodSchema = z.object({
 	}),
 });
 
+const verifyListingStatusZodSchema = z.object({
+	status: z.enum([ListingStatus.AVAILABLE, ListingStatus.BLOCKED], {
+		error: "Status must be either AVAILABLE or BLOCKED",
+	}),
+});
+
 export const adminValidation = {
 	verifyUserIdentityZodSchema,
 	updateUserStatusZodSchema,
+	verifyListingStatusZodSchema
 };

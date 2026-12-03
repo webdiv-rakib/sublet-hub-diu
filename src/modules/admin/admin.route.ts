@@ -22,4 +22,11 @@ router.patch(
 	adminController.verifyUserIdentity,
 );
 
+router.patch(
+	"/listings/:listingId/verify",
+	auth(Role.ADMIN),
+	validateRequest(adminValidation.verifyListingStatusZodSchema),
+	adminController.verifyListingStatus,
+);
+
 export const adminRoutes = router;

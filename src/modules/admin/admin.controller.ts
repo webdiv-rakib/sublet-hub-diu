@@ -48,8 +48,24 @@ const updateUserStatus = catchAsync(async (req: Request, res: Response) => {
 	});
 });
 
+const verifyListingStatus = catchAsync(async (req: Request, res: Response) => {
+	const listingId = req.params.listingId as string;
+	const result = await adminService.verifyListingStatus(listingId, req.body);
+
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message:
+			result.status === "AVAILABLE"
+				? "Listing verified and marked as AVAILABLE"
+				: "Listing has been BLOCKED",
+		data: result,
+	});
+});
+
 export const adminController = {
 	verifyUserIdentity,
 	getAllUsers,
 	updateUserStatus,
+	verifyListingStatus
 };

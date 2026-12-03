@@ -3,6 +3,7 @@ import { prisma } from "../../lib/prisma";
 import type {
 	IGetAllUsersQuery,
 	IUpdateUserStatusPayload,
+	IVerifyListingStatusPayload,
 	IVerifyUserIdentityPayload,
 } from "./admin.interface";
 import { AppError } from "../../utils/AppError";
@@ -180,8 +181,40 @@ const updateUserStatus = async (
 	return updatedUser;
 };
 
+const verifyListingStatus = async (
+	listingId: string,
+	payload: IVerifyListingStatusPayload,
+) => {
+	const existingListing = await prisma.listing.findUnique({
+		where: { id: listingId },
+	});
+
+	if (!existingListing) {
+		throw new AppError(httpStatus.NOT_FOUND, "Listing not found");
+	}
+
+	const updatedListing = await prisma.listing.update({
+		where: { id: listingId },
+		data: {
+			status: payload.status,
+		},
+		include: {
+			landlord: {
+				select: {
+					id: true,
+					name: true,
+					email: true,
+				},
+			},
+		},
+	});
+
+	return updatedListing;
+};
+
 export const adminService = {
 	verifyUserIdentity,
 	updateUserStatus,
 	getAllUsers,
+	verifyListingStatus
 };

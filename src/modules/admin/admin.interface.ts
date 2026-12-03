@@ -1,4 +1,4 @@
-import type { Role, UserStatus } from "../../../generated/prisma/enums";
+import type { ListingStatus, Role, UserStatus } from "../../../generated/prisma/enums";
 
 export interface IVerifyUserIdentityPayload {
 	isIdentityVerified: boolean;
@@ -17,4 +17,8 @@ export interface IGetAllUsersQuery {
 	limit?: string;
 	sortBy?: string;
 	sortOrder?: "asc" | "desc";
+}
+
+export interface IVerifyListingStatusPayload {
+	status: ListingStatus;
 }

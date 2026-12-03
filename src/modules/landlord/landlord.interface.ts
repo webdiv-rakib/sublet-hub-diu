@@ -44,3 +44,7 @@ export interface IUpdateListingPayload {
 export interface IUpdateListingImagesPayload {
 	removeImages?: string[];
 }
+
+export interface IUpdateListingStatusPayload {
+	status: ListingStatus;
+}

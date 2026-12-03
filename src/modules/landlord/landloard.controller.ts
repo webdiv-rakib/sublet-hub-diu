@@ -147,10 +147,29 @@ const updateListingImages = catchAsync(async (req: Request, res: Response) => {
 	});
 });
 
+const updateListingStatus = catchAsync(async (req: Request, res: Response) => {
+	const landlordId = req.user?.userId as string;
+	const listingId = req.params.listingId as string;
+
+	const result = await landlordService.updateListingStatus(
+		landlordId,
+		listingId,
+		req.body,
+	);
+
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: `Listing marked as ${result.status} successfully`,
+		data: result,
+	});
+});
+
 export const landlordController = {
 	createListing,
 	getMyListings,
 	getSingleMyListing,
 	updateListing,
 	updateListingImages,
+    updateListingStatus
 };
