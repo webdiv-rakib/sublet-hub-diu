@@ -1,28 +1,26 @@
 import httpStatus from "http-status";
-import { Request, Response } from "express";
+import type { Request, Response } from "express";
 import { catchAsync } from "../../utils/catchAsync";
 import { sendResponse } from "../../utils/sendResponse";
 import { adminService } from "./admin.service";
-import { IGetAllUsersQuery } from "./admin.interface";
+import type { IGetAllUsersQuery } from "./admin.interface";
 
 const verifyUserIdentity = catchAsync(async (req: Request, res: Response) => {
-    const targetUserId = req.params.userId as string;
-    const result = await adminService.verifyUserIdentity(targetUserId, req.body);
+	const targetUserId = req.params.userId as string;
+	const result = await adminService.verifyUserIdentity(targetUserId, req.body);
 
-    sendResponse(res, {
-        statusCode: httpStatus.OK,
-        success: true,
-        message: req.body.isIdentityVerified
-            ? "User identity verified successfully"
-            : "User identity verification revoked",
-        data: result,
-    });
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: req.body.isIdentityVerified
+			? "User identity verified successfully"
+			: "User identity verification revoked",
+		data: result,
+	});
 });
 
 const getAllUsers = catchAsync(async (req: Request, res: Response) => {
-	const result = await adminService.getAllUsers(
-		req.query as IGetAllUsersQuery,
-	);
+	const result = await adminService.getAllUsers(req.query as IGetAllUsersQuery);
 
 	sendResponse(res, {
 		statusCode: httpStatus.OK,
@@ -51,7 +49,7 @@ const updateUserStatus = catchAsync(async (req: Request, res: Response) => {
 });
 
 export const adminController = {
-    verifyUserIdentity,
-    getAllUsers,
-    updateUserStatus
+	verifyUserIdentity,
+	getAllUsers,
+	updateUserStatus,
 };

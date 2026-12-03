@@ -49,5 +49,5 @@ const updateMyProfile = catchAsync(async (req: Request, res: Response) => {
 export const userController = {
 	uploadProfileImage,
 	deleteProfileImage,
-	updateMyProfile
+	updateMyProfile,
 };

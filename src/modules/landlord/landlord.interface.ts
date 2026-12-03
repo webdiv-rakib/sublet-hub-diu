@@ -1,42 +1,46 @@
-import { Gender, ListingStatus, RoomType } from "../../../generated/prisma/enums";
+import type {
+	Gender,
+	ListingStatus,
+	RoomType,
+} from "../../../generated/prisma/enums";
 
 export interface ICreateListingPayload {
-    title: string;
-    description: string;
-    location: string;
-    city: string;
-    rentAmount: number;
-    depositAmount: number;
-    roomType: RoomType;
-    preferredGender?: Gender;
-    amenities: string[];
-    availableFrom: string;
+	title: string;
+	description: string;
+	location: string;
+	city: string;
+	rentAmount: number;
+	depositAmount: number;
+	roomType: RoomType;
+	preferredGender?: Gender;
+	amenities: string[];
+	availableFrom: string;
 }
 
 export interface IGetMyListingsQuery {
-    searchTerm?: string;
-    status?: ListingStatus;
-    roomType?: RoomType;
-    city?: string;
-    page?: string;
-    limit?: string;
-    sortBy?: string;
-    sortOrder?: "asc" | "desc";
+	searchTerm?: string;
+	status?: ListingStatus;
+	roomType?: RoomType;
+	city?: string;
+	page?: string;
+	limit?: string;
+	sortBy?: string;
+	sortOrder?: "asc" | "desc";
 }
 
 export interface IUpdateListingPayload {
-    title?: string;
-    description?: string;
-    location?: string;
-    city?: string;
-    rentAmount?: number;
-    depositAmount?: number;
-    roomType?: RoomType;
-    preferredGender?: Gender | null;
-    amenities?: string[];
-    availableFrom?: string;
+	title?: string;
+	description?: string;
+	location?: string;
+	city?: string;
+	rentAmount?: number;
+	depositAmount?: number;
+	roomType?: RoomType;
+	preferredGender?: Gender | null;
+	amenities?: string[];
+	availableFrom?: string;
 }
 
 export interface IUpdateListingImagesPayload {
-    removeImages?: string[];
+	removeImages?: string[];
 }

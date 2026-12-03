@@ -9,17 +9,17 @@ const router = Router();
 router.get("/users", auth(Role.ADMIN), adminController.getAllUsers);
 
 router.patch(
-    "/users/:userId/status",
-    auth(Role.ADMIN),
-    validateRequest(adminValidation.updateUserStatusZodSchema),
-    adminController.updateUserStatus,
+	"/users/:userId/status",
+	auth(Role.ADMIN),
+	validateRequest(adminValidation.updateUserStatusZodSchema),
+	adminController.updateUserStatus,
 );
 
 router.patch(
-    "/users/:userId/verify-identity",
-    auth(Role.ADMIN),
-    validateRequest(adminValidation.verifyUserIdentityZodSchema),
-    adminController.verifyUserIdentity,
+	"/users/:userId/verify-identity",
+	auth(Role.ADMIN),
+	validateRequest(adminValidation.verifyUserIdentityZodSchema),
+	adminController.verifyUserIdentity,
 );
 
 export const adminRoutes = router;
