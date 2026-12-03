@@ -155,6 +155,22 @@ const updateMyProfile = async (
         }
     }
 
+    if (payload.nidOrPassportNumber) {
+        const nidInUse = await prisma.profile.findFirst({
+            where: {
+                nidOrPassportNumber: payload.nidOrPassportNumber,
+                NOT: { userId },
+            },
+        });
+
+        if (nidInUse) {
+            throw new AppError(
+                httpStatus.CONFLICT,
+                "This NID or Passport number is already registered with another account",
+            );
+        }
+    }
+
     const { name, dateOfBirth, ...restProfileFields } = payload;
 
     const profileData = {

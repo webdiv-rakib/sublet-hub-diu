@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { Gender } from "../../../generated/prisma/enums";
 
+// Matches 10, 13, or 17-digit BD NID OR 6-12 character alphanumeric Passport
+const nidOrPassportRegex = /^(?:\d{10}|\d{13}|\d{17}|[A-Za-z0-9]{6,12})$/;
+
 const updateMyProfileZodSchema = z
     .object({
         name: z
@@ -41,8 +44,10 @@ const updateMyProfileZodSchema = z
         nidOrPassportNumber: z
             .string()
             .trim()
-            .min(5, "NID or Passport number must be at least 5 characters")
-            .max(30, "NID or Passport number cannot exceed 30 characters")
+            .regex(nidOrPassportRegex, {
+                message:
+                    "Must be a valid 10, 13, or 17-digit NID or a 6-12 character Passport number",
+            })
             .optional(),
         emergencyContact: z
             .string()
