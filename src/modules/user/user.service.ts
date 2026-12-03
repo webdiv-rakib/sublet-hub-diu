@@ -3,6 +3,8 @@ import type { UploadApiResponse } from "cloudinary";
 import { cloudinary } from "../../lib/cloudinary";
 import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
+import { IUpdateProfilePayload } from "./user.interface";
+import { UserStatus } from "../../../generated/prisma/enums";
 
 const uploadProfileImage = async (buffer: Buffer, userId: string) => {
     const currentUser = await prisma.user.findUnique({
@@ -120,7 +122,78 @@ const deleteProfileImage = async (userId: string) => {
     return updatedUser;
 };
 
+const updateMyProfile = async (
+    userId: string,
+    payload: IUpdateProfilePayload,
+) => {
+    const existingUser = await prisma.user.findUnique({
+        where: { id: userId },
+    });
+
+    if (!existingUser) {
+        throw new AppError(httpStatus.NOT_FOUND, "User not found");
+    }
+
+    if (existingUser.status === UserStatus.BLOCKED) {
+        throw new AppError(httpStatus.FORBIDDEN, "Your account has been blocked");
+    }
+
+    // Check unique phoneNumber conflict before updating
+    if (payload.phoneNumber) {
+        const phoneInUse = await prisma.profile.findFirst({
+            where: {
+                phoneNumber: payload.phoneNumber,
+                NOT: { userId },
+            },
+        });
+
+        if (phoneInUse) {
+            throw new AppError(
+                httpStatus.CONFLICT,
+                "This phone number is already registered with another account",
+            );
+        }
+    }
+
+    const { name, dateOfBirth, ...restProfileFields } = payload;
+
+    const profileData = {
+        ...restProfileFields,
+        ...(dateOfBirth !== undefined && { dateOfBirth: new Date(dateOfBirth) }),
+    };
+
+    const hasProfileUpdates = Object.keys(profileData).length > 0;
+
+    const updatedUser = await prisma.user.update({
+        where: { id: userId },
+        data: {
+            ...(name !== undefined && { name }),
+            ...(hasProfileUpdates && {
+                profile: {
+                    upsert: {
+                        create: {
+                            ...profileData,
+                        },
+                        update: {
+                            ...profileData,
+                        },
+                    },
+                },
+            }),
+        },
+        omit: {
+            password: true,
+        },
+        include: {
+            profile: true,
+        },
+    });
+
+    return updatedUser;
+};
+
 export const userService = {
     uploadProfileImage,
-    deleteProfileImage
+    deleteProfileImage,
+    updateMyProfile
 };
