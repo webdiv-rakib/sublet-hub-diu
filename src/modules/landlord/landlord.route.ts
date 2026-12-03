@@ -63,4 +63,10 @@ router.patch(
     landlordController.updateApplicationStatus,
 );
 
+router.get(
+    "/dashboard-stats",
+    auth(Role.LANDLORD),
+    landlordController.getLandlordDashboardStats,
+);
+
 export const landlordRoutes = router;

@@ -217,6 +217,20 @@ const updateApplicationStatus = catchAsync(
 	},
 );
 
+const getLandlordDashboardStats = catchAsync(
+	async (req: Request, res: Response) => {
+		const landlordId = req.user?.userId as string;
+		const result = await landlordService.getLandlordDashboardStats(landlordId);
+
+		sendResponse(res, {
+			statusCode: httpStatus.OK,
+			success: true,
+			message: "Landlord dashboard statistics retrieved successfully",
+			data: result,
+		});
+	},
+);
+
 export const landlordController = {
 	createListing,
 	getMyListings,
@@ -226,5 +240,6 @@ export const landlordController = {
 	updateListingStatus,
 	deleteListing,
 	getReceivedApplications,
-	updateApplicationStatus
+	updateApplicationStatus,
+	getLandlordDashboardStats
 };

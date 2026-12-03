@@ -2,7 +2,7 @@ import httpStatus from "http-status";
 import type { UploadApiResponse } from "cloudinary";
 import { cloudinary } from "../../lib/cloudinary";
 import { prisma } from "../../lib/prisma";
-import { ApplicationStatus, ListingStatus, UserStatus } from "../../../generated/prisma/enums";
+import { ApplicationStatus, ListingStatus, PaymentStatus, UserStatus } from "../../../generated/prisma/enums";
 import type {
     ICreateListingPayload,
     IGetMyListingsQuery,
@@ -687,6 +687,101 @@ const updateApplicationStatus = async (
     return updatedApplication;
 };
 
+const getLandlordDashboardStats = async (landlordId: string) => {
+    const [
+        listingsByStatus,
+        applicationsByStatus,
+        earningsAggregate,
+        recentApplications,
+    ] = await Promise.all([
+        prisma.listing.groupBy({
+            by: ["status"],
+            where: { landlordId },
+            _count: { id: true },
+        }),
+        prisma.rentalApplication.groupBy({
+            by: ["status"],
+            where: {
+                listing: { landlordId },
+            },
+            _count: { id: true },
+        }),
+        prisma.payment.aggregate({
+            where: {
+                paymentStatus: PaymentStatus.PAID,
+                application: {
+                    listing: { landlordId },
+                },
+            },
+            _sum: { amount: true },
+            _count: { id: true },
+        }),
+        prisma.rentalApplication.findMany({
+            where: {
+                listing: { landlordId },
+            },
+            take: 5,
+            orderBy: { createdAt: "desc" },
+            include: {
+                listing: {
+                    select: {
+                        id: true,
+                        title: true,
+                        rentAmount: true,
+                    },
+                },
+                tenant: {
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                        avatar: true,
+                    },
+                },
+            },
+        }),
+    ]);
+
+    const listingCounts = {
+        total: 0,
+        AVAILABLE: 0,
+        OCCUPIED: 0,
+        PENDING_VERIFICATION: 0,
+        BLOCKED: 0,
+    };
+
+    for (const item of listingsByStatus) {
+        listingCounts[item.status] = item._count.id;
+        listingCounts.total += item._count.id;
+    }
+
+    const applicationCounts: Record<ApplicationStatus, number> & {
+        total: number;
+    } = {
+        total: 0,
+        PENDING: 0,
+        APPROVED: 0,
+        REJECTED: 0,
+        CANCELLED: 0,
+        CONFIRMED: 0,
+    };
+
+    for (const item of applicationsByStatus) {
+        applicationCounts[item.status] = item._count.id;
+        applicationCounts.total += item._count.id;
+    }
+
+    return {
+        listings: listingCounts,
+        applications: applicationCounts,
+        earnings: {
+            totalEarnings: earningsAggregate._sum.amount ?? 0,
+            totalCompletedPayments: earningsAggregate._count.id,
+        },
+        recentApplications,
+    };
+};
+
 export const landlordService = {
     createListing,
     getMyListings,
@@ -696,5 +791,6 @@ export const landlordService = {
     updateListingStatus,
     deleteListing,
     getReceivedApplications,
-    updateApplicationStatus
+    updateApplicationStatus,
+    getLandlordDashboardStats
 };
