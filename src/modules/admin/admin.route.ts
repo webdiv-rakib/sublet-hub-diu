@@ -6,6 +6,14 @@ import { adminValidation } from "./admin.validation";
 import { adminController } from "./admin.controller";
 
 const router = Router();
+router.get("/users", auth(Role.ADMIN), adminController.getAllUsers);
+
+router.patch(
+    "/users/:userId/status",
+    auth(Role.ADMIN),
+    validateRequest(adminValidation.updateUserStatusZodSchema),
+    adminController.updateUserStatus,
+);
 
 router.patch(
     "/users/:userId/verify-identity",

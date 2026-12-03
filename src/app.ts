@@ -26,6 +26,7 @@ app.use(
 		credentials: true,
 	}),
 );
+
 app.get("/", (req: Request, res: Response) => {
 	res.send("DIU Sublet Hub");
 });
