@@ -99,7 +99,15 @@ const updateListingZodSchema = z
         message: "At least one field must be provided to update the listing",
     });
 
+const updateListingImagesZodSchema = z.object({
+    removeImages: z
+        .array(z.string().url("Each image to remove must be a valid URL"))
+        .optional()
+        .default([]),
+});
+
 export const landlordValidation = {
     createListingZodSchema,
     updateListingZodSchema,
+    updateListingImagesZodSchema
 };

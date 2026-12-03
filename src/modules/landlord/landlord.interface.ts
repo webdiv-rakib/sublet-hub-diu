@@ -36,3 +36,7 @@ export interface IUpdateListingPayload {
     amenities?: string[];
     availableFrom?: string;
 }
+
+export interface IUpdateListingImagesPayload {
+    removeImages?: string[];
+}

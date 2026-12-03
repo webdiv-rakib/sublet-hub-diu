@@ -3,7 +3,7 @@ import type { UploadApiResponse } from "cloudinary";
 import { cloudinary } from "../../lib/cloudinary";
 import { prisma } from "../../lib/prisma";
 import { UserStatus } from "../../../generated/prisma/enums";
-import { ICreateListingPayload, IGetMyListingsQuery, IUpdateListingPayload } from "./landlord.interface";
+import { ICreateListingPayload, IGetMyListingsQuery, IUpdateListingImagesPayload, IUpdateListingPayload } from "./landlord.interface";
 import { AppError } from "../../utils/AppError";
 import { Prisma } from "../../../generated/prisma/browser";
 
@@ -294,9 +294,96 @@ const updateListing = async (
     return updatedListing;
 };
 
+const extractCloudinaryPublicId = (imageUrl: string): string | null => {
+    const match = imageUrl.match(/\/upload\/(?:v\d+\/)?(.+)\.[a-zA-Z0-9]+$/);
+    return match?.[1] ?? null;
+};
+
+const updateListingImages = async (
+    landlordId: string,
+    listingId: string,
+    payload: IUpdateListingImagesPayload,
+    newFiles: Express.Multer.File[],
+) => {
+    const existingListing = await prisma.listing.findUnique({
+        where: { id: listingId },
+    });
+
+    if (!existingListing) {
+        throw new AppError(httpStatus.NOT_FOUND, "Listing not found");
+    }
+
+    if (existingListing.landlordId !== landlordId) {
+        throw new AppError(
+            httpStatus.FORBIDDEN,
+            "You are not authorized to update images for this listing",
+        );
+    }
+
+    const removeSet = new Set(payload.removeImages ?? []);
+
+    if (removeSet.size === 0 && newFiles.length === 0) {
+        throw new AppError(
+            httpStatus.BAD_REQUEST,
+            "Provide new images to upload or existing image URLs to remove",
+        );
+    }
+
+    const remainingImages = existingListing.images.filter(
+        (url) => !removeSet.has(url),
+    );
+
+    const finalImageCount = remainingImages.length + newFiles.length;
+
+    if (finalImageCount === 0) {
+        throw new AppError(
+            httpStatus.BAD_REQUEST,
+            "A listing must have at least one image",
+        );
+    }
+
+    if (finalImageCount > 5) {
+        throw new AppError(
+            httpStatus.BAD_REQUEST,
+            `Maximum 5 images allowed per listing (current remaining: ${remainingImages.length}, uploading: ${newFiles.length})`,
+        );
+    }
+
+    const uploadResults = await Promise.all(
+        newFiles.map((file) => uploadBufferToCloudinary(file.buffer)),
+    );
+    const newlyUploadedUrls = uploadResults.map((res) => res.secure_url);
+
+    const updatedListing = await prisma.listing.update({
+        where: { id: listingId },
+        data: {
+            images: [...remainingImages, ...newlyUploadedUrls],
+        },
+    });
+
+    // Clean up removed images from Cloudinary in the background
+    const urlsActuallyRemoved = existingListing.images.filter((url) =>
+        removeSet.has(url),
+    );
+
+    if (urlsActuallyRemoved.length > 0) {
+        await Promise.allSettled(
+            urlsActuallyRemoved.map((url) => {
+                const publicId = extractCloudinaryPublicId(url);
+                return publicId
+                    ? cloudinary.uploader.destroy(publicId)
+                    : Promise.resolve();
+            }),
+        );
+    }
+
+    return updatedListing;
+};
+
 export const landlordService = {
     createListing,
     getMyListings,
     getSingleMyListing,
-    updateListing
+    updateListing,
+    updateListingImages
 };

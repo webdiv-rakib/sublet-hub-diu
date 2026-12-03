@@ -35,4 +35,11 @@ router.patch(
     landlordController.updateListing,
 );
 
+router.patch(
+    "/listings/:listingId/images",
+    auth(Role.LANDLORD),
+    upload.array("images", 5),
+    landlordController.updateListingImages,
+);
+
 export const landlordRoutes = router;
