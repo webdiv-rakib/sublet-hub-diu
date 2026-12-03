@@ -50,4 +50,10 @@ router.delete(
     landlordController.deleteListing,
 );
 
+router.get(
+    "/applications",
+    auth(Role.LANDLORD),
+    landlordController.getReceivedApplications,
+);
+
 export const landlordRoutes = router;

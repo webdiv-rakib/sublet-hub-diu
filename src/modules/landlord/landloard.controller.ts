@@ -5,7 +5,7 @@ import { sendResponse } from "../../utils/sendResponse";
 import { landlordService } from "./landlord.service";
 import { AppError } from "../../utils/AppError";
 import { landlordValidation } from "./landloard.validation";
-import type { IGetMyListingsQuery } from "./landlord.interface";
+import type { IGetMyListingsQuery, IGetReceivedApplicationsQuery } from "./landlord.interface";
 
 const createListing = catchAsync(async (req: Request, res: Response) => {
 	if (!req.body?.data) {
@@ -179,6 +179,24 @@ const deleteListing = catchAsync(async (req: Request, res: Response) => {
 	});
 });
 
+const getReceivedApplications = catchAsync(
+	async (req: Request, res: Response) => {
+		const landlordId = req.user?.userId as string;
+		const result = await landlordService.getReceivedApplications(
+			landlordId,
+			req.query as IGetReceivedApplicationsQuery,
+		);
+
+		sendResponse(res, {
+			statusCode: httpStatus.OK,
+			success: true,
+			message: "Received rental applications retrieved successfully",
+			meta: result.meta,
+			data: result.data,
+		});
+	},
+);
+
 export const landlordController = {
 	createListing,
 	getMyListings,
@@ -186,5 +204,6 @@ export const landlordController = {
 	updateListing,
 	updateListingImages,
 	updateListingStatus,
-	deleteListing
+	deleteListing,
+	getReceivedApplications
 };

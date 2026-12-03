@@ -1,4 +1,5 @@
 import type {
+	ApplicationStatus,
 	Gender,
 	ListingStatus,
 	RoomType,
@@ -47,4 +48,14 @@ export interface IUpdateListingImagesPayload {
 
 export interface IUpdateListingStatusPayload {
 	status: ListingStatus;
+}
+
+export interface IGetReceivedApplicationsQuery {
+	searchTerm?: string;
+	status?: ApplicationStatus;
+	listingId?: string;
+	page?: string;
+	limit?: string;
+	sortBy?: string;
+	sortOrder?: "asc" | "desc";
 }

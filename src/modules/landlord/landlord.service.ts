@@ -6,6 +6,7 @@ import { ApplicationStatus, ListingStatus, UserStatus } from "../../../generated
 import type {
     ICreateListingPayload,
     IGetMyListingsQuery,
+    IGetReceivedApplicationsQuery,
     IUpdateListingImagesPayload,
     IUpdateListingPayload,
     IUpdateListingStatusPayload,
@@ -485,6 +486,128 @@ const deleteListing = async (landlordId: string, listingId: string) => {
     return null;
 };
 
+const getReceivedApplications = async (
+    landlordId: string,
+    query: IGetReceivedApplicationsQuery,
+) => {
+    const {
+        searchTerm,
+        status,
+        listingId,
+        page = "1",
+        limit = "10",
+        sortBy = "createdAt",
+        sortOrder = "desc",
+    } = query;
+
+    const pageNumber = Math.max(1, Number(page) || 1);
+    const limitNumber = Math.min(100, Math.max(1, Number(limit) || 10));
+    const skip = (pageNumber - 1) * limitNumber;
+
+    const andConditions: Prisma.RentalApplicationWhereInput[] = [
+        {
+            listing: {
+                landlordId,
+            },
+        },
+    ];
+
+    if (status) {
+        andConditions.push({ status });
+    }
+
+    if (listingId) {
+        andConditions.push({ listingId });
+    }
+
+    if (searchTerm) {
+        andConditions.push({
+            OR: [
+                {
+                    tenant: {
+                        name: { contains: searchTerm, mode: "insensitive" },
+                    },
+                },
+                {
+                    tenant: {
+                        email: { contains: searchTerm, mode: "insensitive" },
+                    },
+                },
+                {
+                    listing: {
+                        title: { contains: searchTerm, mode: "insensitive" },
+                    },
+                },
+            ],
+        });
+    }
+
+    const whereConditions: Prisma.RentalApplicationWhereInput = {
+        AND: andConditions,
+    };
+
+    const allowedSortFields = ["createdAt", "updatedAt", "moveInDate"];
+    const safeSortBy = allowedSortFields.includes(sortBy) ? sortBy : "createdAt";
+    const safeSortOrder = sortOrder === "asc" ? "asc" : "desc";
+
+    const [applications, total] = await Promise.all([
+        prisma.rentalApplication.findMany({
+            where: whereConditions,
+            skip,
+            take: limitNumber,
+            orderBy: {
+                [safeSortBy]: safeSortOrder,
+            },
+            include: {
+                listing: {
+                    select: {
+                        id: true,
+                        title: true,
+                        city: true,
+                        location: true,
+                        rentAmount: true,
+                        depositAmount: true,
+                        roomType: true,
+                        status: true,
+                        images: true,
+                    },
+                },
+                tenant: {
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                        avatar: true,
+                        profile: {
+                            select: {
+                                phoneNumber: true,
+                                gender: true,
+                                occupation: true,
+                                bio: true,
+                                isIdentityVerified: true,
+                            },
+                        },
+                    },
+                },
+                payment: true,
+            },
+        }),
+        prisma.rentalApplication.count({
+            where: whereConditions,
+        }),
+    ]);
+
+    return {
+        meta: {
+            page: pageNumber,
+            limit: limitNumber,
+            total,
+            totalPages: Math.ceil(total / limitNumber),
+        },
+        data: applications,
+    };
+};
+
 export const landlordService = {
     createListing,
     getMyListings,
@@ -492,5 +615,6 @@ export const landlordService = {
     updateListing,
     updateListingImages,
     updateListingStatus,
-    deleteListing
+    deleteListing,
+    getReceivedApplications
 };
