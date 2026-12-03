@@ -44,4 +44,10 @@ router.patch(
     landlordController.updateListingStatus,
 );
 
+router.delete(
+    "/listings/:listingId",
+    auth(Role.LANDLORD),
+    landlordController.deleteListing,
+);
+
 export const landlordRoutes = router;

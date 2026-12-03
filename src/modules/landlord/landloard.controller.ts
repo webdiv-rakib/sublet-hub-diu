@@ -165,11 +165,26 @@ const updateListingStatus = catchAsync(async (req: Request, res: Response) => {
 	});
 });
 
+const deleteListing = catchAsync(async (req: Request, res: Response) => {
+	const landlordId = req.user?.userId as string;
+	const listingId = req.params.listingId as string;
+
+	await landlordService.deleteListing(landlordId, listingId);
+
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: "Listing deleted successfully",
+		data: null,
+	});
+});
+
 export const landlordController = {
 	createListing,
 	getMyListings,
 	getSingleMyListing,
 	updateListing,
 	updateListingImages,
-    updateListingStatus
+	updateListingStatus,
+	deleteListing
 };

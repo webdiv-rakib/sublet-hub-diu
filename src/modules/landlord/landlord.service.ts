@@ -2,7 +2,7 @@ import httpStatus from "http-status";
 import type { UploadApiResponse } from "cloudinary";
 import { cloudinary } from "../../lib/cloudinary";
 import { prisma } from "../../lib/prisma";
-import { ListingStatus, UserStatus } from "../../../generated/prisma/enums";
+import { ApplicationStatus, ListingStatus, UserStatus } from "../../../generated/prisma/enums";
 import type {
     ICreateListingPayload,
     IGetMyListingsQuery,
@@ -430,11 +430,67 @@ const updateListingStatus = async (
     return updatedListing;
 };
 
+const deleteListing = async (landlordId: string, listingId: string) => {
+    const existingListing = await prisma.listing.findUnique({
+        where: { id: listingId },
+        include: {
+            applications: {
+                where: {
+                    status: {
+                        in: [ApplicationStatus.PENDING, ApplicationStatus.APPROVED],
+                    },
+                },
+                select: {
+                    id: true,
+                    status: true,
+                },
+            },
+        },
+    });
+
+    if (!existingListing) {
+        throw new AppError(httpStatus.NOT_FOUND, "Listing not found");
+    }
+
+    if (existingListing.landlordId !== landlordId) {
+        throw new AppError(
+            httpStatus.FORBIDDEN,
+            "You are not authorized to delete this listing",
+        );
+    }
+
+    if (existingListing.applications.length > 0) {
+        throw new AppError(
+            httpStatus.BAD_REQUEST,
+            "Cannot delete listing while it has pending or approved rental applications. Resolve or reject them first.",
+        );
+    }
+
+    await prisma.listing.delete({
+        where: { id: listingId },
+    });
+
+    // Clean up all listing images from Cloudinary
+    if (existingListing.images.length > 0) {
+        await Promise.allSettled(
+            existingListing.images.map((url) => {
+                const publicId = extractCloudinaryPublicId(url);
+                return publicId
+                    ? cloudinary.uploader.destroy(publicId)
+                    : Promise.resolve();
+            }),
+        );
+    }
+
+    return null;
+};
+
 export const landlordService = {
     createListing,
     getMyListings,
     getSingleMyListing,
     updateListing,
     updateListingImages,
-    updateListingStatus
+    updateListingStatus,
+    deleteListing
 };
