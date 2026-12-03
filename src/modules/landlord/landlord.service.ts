@@ -3,7 +3,7 @@ import type { UploadApiResponse } from "cloudinary";
 import { cloudinary } from "../../lib/cloudinary";
 import { prisma } from "../../lib/prisma";
 import { UserStatus } from "../../../generated/prisma/enums";
-import { ICreateListingPayload, IGetMyListingsQuery } from "./landlord.interface";
+import { ICreateListingPayload, IGetMyListingsQuery, IUpdateListingPayload } from "./landlord.interface";
 import { AppError } from "../../utils/AppError";
 import { Prisma } from "../../../generated/prisma/browser";
 
@@ -181,7 +181,122 @@ const getMyListings = async (
     };
 };
 
+const getSingleMyListing = async (landlordId: string, listingId: string) => {
+    const listing = await prisma.listing.findUnique({
+        where: {
+            id: listingId,
+        },
+        include: {
+            applications: {
+                orderBy: {
+                    createdAt: "desc",
+                },
+                include: {
+                    tenant: {
+                        select: {
+                            id: true,
+                            name: true,
+                            email: true,
+                            avatar: true,
+                            profile: {
+                                select: {
+                                    phoneNumber: true,
+                                    gender: true,
+                                    occupation: true,
+                                    bio: true,
+                                    isIdentityVerified: true,
+                                },
+                            },
+                        },
+                    },
+                    payment: true,
+                },
+            },
+            reviews: {
+                orderBy: {
+                    createdAt: "desc",
+                },
+                include: {
+                    tenant: {
+                        select: {
+                            id: true,
+                            name: true,
+                            avatar: true,
+                        },
+                    },
+                },
+            },
+            _count: {
+                select: {
+                    applications: true,
+                    reviews: true,
+                },
+            },
+        },
+    });
+
+    if (!listing) {
+        throw new AppError(httpStatus.NOT_FOUND, "Listing not found");
+    }
+
+    if (listing.landlordId !== landlordId) {
+        throw new AppError(
+            httpStatus.FORBIDDEN,
+            "You are not authorized to view this listing's private details",
+        );
+    }
+
+    return listing;
+};
+
+const updateListing = async (
+    landlordId: string,
+    listingId: string,
+    payload: IUpdateListingPayload,
+) => {
+    const existingListing = await prisma.listing.findUnique({
+        where: { id: listingId },
+    });
+
+    if (!existingListing) {
+        throw new AppError(httpStatus.NOT_FOUND, "Listing not found");
+    }
+
+    if (existingListing.landlordId !== landlordId) {
+        throw new AppError(
+            httpStatus.FORBIDDEN,
+            "You are not authorized to update this listing",
+        );
+    }
+
+    const { availableFrom, ...restPayload } = payload;
+
+    const updatedListing = await prisma.listing.update({
+        where: { id: listingId },
+        data: {
+            ...restPayload,
+            ...(availableFrom !== undefined && {
+                availableFrom: new Date(availableFrom),
+            }),
+        },
+        include: {
+            landlord: {
+                select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                    avatar: true,
+                },
+            },
+        },
+    });
+
+    return updatedListing;
+};
+
 export const landlordService = {
     createListing,
-    getMyListings
+    getMyListings,
+    getSingleMyListing,
+    updateListing
 };

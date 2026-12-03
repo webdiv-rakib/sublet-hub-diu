@@ -3,6 +3,8 @@ import { auth } from "../../middlewares/auth";
 import { Role } from "../../../generated/prisma/enums";
 import { upload } from "../../lib/multer";
 import { landlordController } from "./landloard.controller";
+import { validateRequest } from "../../middlewares/validateRequest";
+import { landlordValidation } from "./landloard.validation";
 
 
 const router = Router();
@@ -18,6 +20,19 @@ router.get(
     "/listings",
     auth(Role.LANDLORD),
     landlordController.getMyListings,
+);
+
+router.get(
+    "/listings/:listingId",
+    auth(Role.LANDLORD),
+    landlordController.getSingleMyListing,
+);
+
+router.patch(
+    "/listings/:listingId",
+    auth(Role.LANDLORD),
+    validateRequest(landlordValidation.updateListingZodSchema),
+    landlordController.updateListing,
 );
 
 export const landlordRoutes = router;

@@ -23,3 +23,16 @@ export interface IGetMyListingsQuery {
     sortBy?: string;
     sortOrder?: "asc" | "desc";
 }
+
+export interface IUpdateListingPayload {
+    title?: string;
+    description?: string;
+    location?: string;
+    city?: string;
+    rentAmount?: number;
+    depositAmount?: number;
+    roomType?: RoomType;
+    preferredGender?: Gender | null;
+    amenities?: string[];
+    availableFrom?: string;
+}

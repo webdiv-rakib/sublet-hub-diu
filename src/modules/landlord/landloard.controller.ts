@@ -69,7 +69,44 @@ const getMyListings = catchAsync(async (req: Request, res: Response) => {
     });
 });
 
+const getSingleMyListing = catchAsync(async (req: Request, res: Response) => {
+    const landlordId = req.user?.userId as string;
+    const listingId = req.params.listingId as string;
+
+    const result = await landlordService.getSingleMyListing(
+        landlordId,
+        listingId,
+    );
+
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: "Listing details retrieved successfully",
+        data: result,
+    });
+});
+
+const updateListing = catchAsync(async (req: Request, res: Response) => {
+    const landlordId = req.user?.userId as string;
+    const listingId = req.params.listingId as string;
+
+    const result = await landlordService.updateListing(
+        landlordId,
+        listingId,
+        req.body,
+    );
+
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: "Listing updated successfully",
+        data: result,
+    });
+});
+
 export const landlordController = {
     createListing,
-    getMyListings
+    getMyListings,
+    getSingleMyListing,
+    updateListing
 };
