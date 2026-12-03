@@ -7,6 +7,7 @@ import type {
     ICreateListingPayload,
     IGetMyListingsQuery,
     IGetReceivedApplicationsQuery,
+    IUpdateApplicationStatusPayload,
     IUpdateListingImagesPayload,
     IUpdateListingPayload,
     IUpdateListingStatusPayload,
@@ -608,6 +609,84 @@ const getReceivedApplications = async (
     };
 };
 
+const updateApplicationStatus = async (
+    landlordId: string,
+    applicationId: string,
+    payload: IUpdateApplicationStatusPayload,
+) => {
+    const existingApplication = await prisma.rentalApplication.findUnique({
+        where: { id: applicationId },
+        include: {
+            listing: {
+                select: {
+                    id: true,
+                    title: true,
+                    landlordId: true,
+                    status: true,
+                },
+            },
+        },
+    });
+
+    if (!existingApplication) {
+        throw new AppError(httpStatus.NOT_FOUND, "Rental application not found");
+    }
+
+    if (existingApplication.listing.landlordId !== landlordId) {
+        throw new AppError(
+            httpStatus.FORBIDDEN,
+            "You are not authorized to manage this rental application",
+        );
+    }
+
+    if (existingApplication.status !== ApplicationStatus.PENDING) {
+        throw new AppError(
+            httpStatus.BAD_REQUEST,
+            `Cannot update status because this application is already ${existingApplication.status}`,
+        );
+    }
+
+    if (
+        payload.status === ApplicationStatus.APPROVED &&
+        existingApplication.listing.status !== ListingStatus.AVAILABLE
+    ) {
+        throw new AppError(
+            httpStatus.BAD_REQUEST,
+            `Cannot approve application because the listing is currently ${existingApplication.listing.status}`,
+        );
+    }
+
+    const updatedApplication = await prisma.rentalApplication.update({
+        where: { id: applicationId },
+        data: {
+            status: payload.status,
+        },
+        include: {
+            listing: {
+                select: {
+                    id: true,
+                    title: true,
+                    location: true,
+                    city: true,
+                    rentAmount: true,
+                    depositAmount: true,
+                    status: true,
+                },
+            },
+            tenant: {
+                select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                    avatar: true,
+                },
+            },
+        },
+    });
+
+    return updatedApplication;
+};
+
 export const landlordService = {
     createListing,
     getMyListings,
@@ -616,5 +695,6 @@ export const landlordService = {
     updateListingImages,
     updateListingStatus,
     deleteListing,
-    getReceivedApplications
+    getReceivedApplications,
+    updateApplicationStatus
 };

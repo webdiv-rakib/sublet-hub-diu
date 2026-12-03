@@ -56,4 +56,11 @@ router.get(
     landlordController.getReceivedApplications,
 );
 
+router.patch(
+    "/applications/:applicationId/status",
+    auth(Role.LANDLORD),
+    validateRequest(landlordValidation.updateApplicationStatusZodSchema),
+    landlordController.updateApplicationStatus,
+);
+
 export const landlordRoutes = router;

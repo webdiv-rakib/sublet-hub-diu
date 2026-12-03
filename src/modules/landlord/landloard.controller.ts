@@ -197,6 +197,26 @@ const getReceivedApplications = catchAsync(
 	},
 );
 
+const updateApplicationStatus = catchAsync(
+	async (req: Request, res: Response) => {
+		const landlordId = req.user?.userId as string;
+		const applicationId = req.params.applicationId as string;
+
+		const result = await landlordService.updateApplicationStatus(
+			landlordId,
+			applicationId,
+			req.body,
+		);
+
+		sendResponse(res, {
+			statusCode: httpStatus.OK,
+			success: true,
+			message: `Rental application ${result.status.toLowerCase()} successfully`,
+			data: result,
+		});
+	},
+);
+
 export const landlordController = {
 	createListing,
 	getMyListings,
@@ -205,5 +225,6 @@ export const landlordController = {
 	updateListingImages,
 	updateListingStatus,
 	deleteListing,
-	getReceivedApplications
+	getReceivedApplications,
+	updateApplicationStatus
 };

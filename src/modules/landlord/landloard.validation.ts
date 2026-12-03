@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Gender, ListingStatus, RoomType } from "../../../generated/prisma/enums";
+import { ApplicationStatus, Gender, ListingStatus, RoomType } from "../../../generated/prisma/enums";
 
 const createListingZodSchema = z.object({
     title: z
@@ -112,9 +112,16 @@ const updateListingStatusZodSchema = z.object({
     }),
 });
 
+const updateApplicationStatusZodSchema = z.object({
+	status: z.enum([ApplicationStatus.APPROVED, ApplicationStatus.REJECTED], {
+		error: "Status must be either APPROVED or REJECTED",
+	}),
+});
+
 export const landlordValidation = {
     createListingZodSchema,
     updateListingZodSchema,
     updateListingImagesZodSchema,
-    updateListingStatusZodSchema
+    updateListingStatusZodSchema,
+    updateApplicationStatusZodSchema
 };

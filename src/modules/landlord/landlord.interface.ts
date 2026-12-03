@@ -59,3 +59,7 @@ export interface IGetReceivedApplicationsQuery {
 	sortBy?: string;
 	sortOrder?: "asc" | "desc";
 }
+
+export interface IUpdateApplicationStatusPayload {
+	status: ApplicationStatus;
+}
