@@ -7,7 +7,8 @@ model User {
   status            UserStatus   @default(ACTIVE)
   googleId          String?      @unique
   authProvider      AuthProvider @default(CREDENTIAL)
-  avatar            String?
+  avatar            String?      @default("")
+  avatarPublicId    String?      @default("")
   isEmailVerified   Boolean      @default(false)
   passwordChangedAt DateTime?
   createdAt         DateTime     @default(now())

@@ -1,22 +1,27 @@
-import { Request, Response } from "express";
 import httpStatus from "http-status";
-
+import type { Request, Response } from "express";
 import { userService } from "./user.service";
 import { catchAsync } from "../../utils/catchAsync";
+import { AppError } from "../../utils/AppError";
 import { sendResponse } from "../../utils/sendResponse";
 
-const updateAvatar = catchAsync(async (req: Request, res: Response) => {
-    const userId = req.user?.userId as string;
-    const result = await userService.updateUserAvatar(userId, req.file);
+const uploadProfileImage = catchAsync(async (req: Request, res: Response) => {
+	if (!req.file) {
+		throw new AppError(httpStatus.BAD_REQUEST, "No file uploaded");
+	}
 
-    sendResponse(res, {
-        statusCode: httpStatus.OK,
-        success: true,
-        message: "Profile avatar updated successfully",
-        data: result,
-    });
+	const userId = req.user?.userId as string;
+
+	const result = await userService.uploadProfileImage(req.file.buffer, userId);
+
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: "Image Uploaded Successfully",
+		data: result,
+	});
 });
 
 export const userController = {
-    updateAvatar,
+	uploadProfileImage,
 };

@@ -1,16 +1,16 @@
 import { Router } from "express";
-import { auth } from "../../middlewares/auth";
-import { Role } from "../../../generated/prisma/enums";
 import { userController } from "./user.controller";
 import { upload } from "../../lib/multer";
+import { auth } from "../../middlewares/auth";
+import { Role } from "../../../generated/prisma/enums";
 
 const router = Router();
 
 router.patch(
-	"/update-avatar",
+	"/profile-image",
 	auth(Role.ADMIN, Role.LANDLORD, Role.TENANT),
-	upload.single("avatar"),
-	userController.updateAvatar
+	upload.single("profileImage"),
+	userController.uploadProfileImage,
 );
 
 export const userRoutes = router;

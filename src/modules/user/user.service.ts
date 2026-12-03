@@ -1,46 +1,71 @@
 import httpStatus from "http-status";
-import { UserStatus } from "../../../generated/prisma/enums";
-import { AppError } from "../../utils/AppError";
+import type { UploadApiResponse } from "cloudinary";
+import { cloudinary } from "../../lib/cloudinary";
 import { prisma } from "../../lib/prisma";
-import { uploadToCloudinary } from "../../lib/cloudinary";
+import { AppError } from "../../utils/AppError";
 
-const updateUserAvatar = async (
-    userId: string,
-    file: Express.Multer.File | undefined
-) => {
-    if (!file) {
-        throw new AppError(httpStatus.BAD_REQUEST, "Please upload an image file");
-    }
+const uploadProfileImage = async (buffer: Buffer, userId: string) => {
+	const currentUser = await prisma.user.findUnique({
+		where: {
+			id: userId,
+		},
+		select: {
+			avatarPublicId: true,
+			avatar: true,
+		},
+	});
 
-    const user = await prisma.user.findUnique({
-        where: { id: userId },
-    });
+	if (!currentUser) {
+		throw new AppError(httpStatus.NOT_FOUND, "User not found");
+	}
 
-    if (!user) {
-        throw new AppError(httpStatus.NOT_FOUND, "User not found");
-    }
+	const cloudinaryResult = await new Promise<UploadApiResponse>(
+		(resolve, reject) => {
+			cloudinary.uploader
+				.upload_stream(
+					{
+						folder: "sublethub/avatars",
+						resource_type: "image",
+					},
+					(error, result) => {
+						if (error) {
+							return reject(error);
+						}
 
-    if (user.status === UserStatus.BLOCKED) {
-        throw new AppError(httpStatus.FORBIDDEN, "Your account has been blocked");
-    }
+						if (!result) {
+							return reject(new Error("No result returned from Cloudinary"));
+						}
 
-    const cloudinaryResponse = await uploadToCloudinary(
-        file.buffer,
-        "sublethub/avatars"
-    );
+						resolve(result);
+					},
+				)
+				.end(buffer);
+		},
+	);
 
-    const updatedUser = await prisma.user.update({
-        where: { id: userId },
-        data: {
-            avatar: cloudinaryResponse.secure_url,
-        },
-        omit: { password: true },
-        include: { profile: true },
-    });
+	const updatedUser = await prisma.user.update({
+		where: {
+			id: userId,
+		},
+		data: {
+			avatar: cloudinaryResult.secure_url,
+			avatarPublicId: cloudinaryResult.public_id,
+		},
+		omit: {
+			password: true,
+		},
+		include: {
+			profile: true,
+		},
+	});
 
-    return updatedUser;
+	if (currentUser.avatarPublicId && currentUser.avatar) {
+		await cloudinary.uploader.destroy(currentUser.avatarPublicId);
+	}
+
+	return updatedUser;
 };
 
 export const userService = {
-    updateUserAvatar,
+	uploadProfileImage,
 };
