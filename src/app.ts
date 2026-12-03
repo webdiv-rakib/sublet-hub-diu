@@ -13,6 +13,7 @@ import { notFound } from "./middlewares/notFound";
 import { authRoutes } from "./modules/auth/auth.route";
 import { userRoutes } from "./modules/user/user.route";
 import { adminRoutes } from "./modules/admin/admin.route";
+import { landlordRoutes } from "./modules/landlord/landlord.route";
 
 const app: Application = express();
 
@@ -34,6 +35,7 @@ app.get("/", (req: Request, res: Response) => {
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/user", userRoutes);
 app.use("/api/v1/admin", adminRoutes);
+app.use("/api/v1/landlord", landlordRoutes);
 
 // app.get("/test", async (req: Request, res: Response, next: NextFunction) => {
 // 	try {

@@ -1,0 +1,48 @@
+import { z } from "zod";
+import { Gender, RoomType } from "../../../generated/prisma/enums";
+
+const createListingZodSchema = z.object({
+    title: z
+        .string()
+        .trim()
+        .min(5, "Title must be at least 5 characters long")
+        .max(120, "Title cannot exceed 120 characters"),
+    description: z
+        .string()
+        .trim()
+        .min(20, "Description must be at least 20 characters long")
+        .max(2000, "Description cannot exceed 2000 characters"),
+    location: z
+        .string()
+        .trim()
+        .min(3, "Location is required")
+        .max(200, "Location cannot exceed 200 characters"),
+    city: z
+        .string()
+        .trim()
+        .min(2, "City is required")
+        .max(80, "City cannot exceed 80 characters"),
+    rentAmount: z
+        .number({ error: "Rent amount must be a number" })
+        .positive("Rent amount must be greater than 0"),
+    depositAmount: z
+        .number({ error: "Deposit amount must be a number" })
+        .min(0, "Deposit amount cannot be negative"),
+    roomType: z.nativeEnum(RoomType, {
+        error: "Invalid room type",
+    }),
+    preferredGender: z
+        .nativeEnum(Gender, { error: "Invalid preferred gender" })
+        .optional(),
+    amenities: z.array(z.string().trim()).default([]),
+    availableFrom: z
+        .string()
+        .trim()
+        .refine((val) => !Number.isNaN(Date.parse(val)), {
+            message: "Invalid date format for availableFrom (use YYYY-MM-DD)",
+        }),
+});
+
+export const landlordValidation = {
+    createListingZodSchema,
+};
