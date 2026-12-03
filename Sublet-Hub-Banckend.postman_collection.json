@@ -17,7 +17,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"name\": \"Anm.Rakib\",\r\n    \"email\": \"abunayimmohammadrakib@gmail.com\",\r\n    \"password\": \"Password@123\",\r\n    \"role\": \"TENANT\",\r\n    \"phoneNumber\": \"+8801794181719\",\r\n    \"gender\": \"MALE\",\r\n    \"occupation\": \"Data Science Graduate Student\"\r\n}",
+              "raw": "{\r\n    \"name\": \"KrrYzzP\",\r\n    \"email\": \"krryzzpgaming@gmail.com\",\r\n    \"password\": \"Password@123\",\r\n    \"role\": \"TENANT\",\r\n    \"phoneNumber\": \"+8801773034623\",\r\n    \"gender\": \"MALE\",\r\n    \"occupation\": \"Student\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -48,7 +48,69 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"email\": \"abunayimmohammadrakib@gmail.com\",\r\n    \"password\": \"Password@123\"\r\n}",
+              "raw": "{\r\n    \"email\": \"253-15-008@diu.edu.bd\",\r\n    \"password\": \"Password@123\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/auth/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin Login",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\": \"superadmin@gmail.com\",\r\n    \"password\": \"Super@admin12345\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/auth/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Landlord Login",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\": \"landlord@sublethub.com\",\r\n    \"password\": \"Landlord@123\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -265,7 +327,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"email\":\"abunayimmohammadrakib@gmail.com\",\r\n    \"otp\":\"831810\"\r\n}",
+              "raw": "{\r\n    \"email\":\"krryzzpgaming@gmail.com\",\r\n    \"otp\":\"712226\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -346,6 +408,482 @@
                 "v1",
                 "auth",
                 "change-password"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "User",
+      "item": [
+        {
+          "name": "Upload Profile Picture",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "profileImage",
+                  "type": "file",
+                  "src": [
+                    "/C:/Users/ANM.Rakib/Pictures/687925480_1011719245140864_7500209198875689669_n.jpg"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/user/profile-image",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "user",
+                "profile-image"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Profile Picture",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "profileImage",
+                  "type": "file",
+                  "src": [
+                    "/C:/Users/ANM.Rakib/Pictures/20260106_135700~2.png"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/user/profile-image",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "user",
+                "profile-image"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update my profile",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "// {\r\n//     \"name\": \"Abu Nayim Mohammad Rakib\",\r\n//     \"phoneNumber\": \"01700000000\",\r\n//     \"occupation\": \"Software Engineer\",\r\n//     \"address\": \"Ashulia, Dhaka\"\r\n// }\r\n\r\n{\r\n    \"nidOrPassportNumber\":\"4218591438\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/user/update-my-profile",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "user",
+                "update-my-profile"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Identity Verification",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"isIdentityVerified\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/admin/users/97bff304-141f-40ea-a62e-2e79f0b86903/verify-identity",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "users",
+                "97bff304-141f-40ea-a62e-2e79f0b86903",
+                "verify-identity"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update user status",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"status\": \"ACTIVE\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/admin/users/0d03ff08-3546-4518-810d-cf54901c966b/status",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "users",
+                "0d03ff08-3546-4518-810d-cf54901c966b",
+                "status"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Identity Verification Copy",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"isIdentityVerified\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/admin/users",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "users"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update listing status",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"status\": \"AVAILABLE\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/admin/listings/dba1f91c-247b-4674-9eac-490a5707c6a7/verify",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "listings",
+                "dba1f91c-247b-4674-9eac-490a5707c6a7",
+                "verify"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Landlord",
+      "item": [
+        {
+          "name": "Create Listing",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": [
+                    "/C:/Users/ANM.Rakib/Pictures/Screenshots/Screenshot 2026-11-29 164546.png"
+                  ]
+                },
+                {
+                  "key": "data",
+                  "value": "{\n  \"title\": \"Sunny Single Room near DIU Campus\",\n  \"description\": \"Clean, airy single room with attached balcony, 24/7 water, high-speed WiFi, and peaceful study environment.\",\n  \"location\": \"Dattapara, Ashulia\",\n  \"city\": \"Dhaka\",\n  \"rentAmount\": 6500,\n  \"depositAmount\": 6500,\n  \"roomType\": \"SINGLE_ROOM\",\n  \"preferredGender\": \"MALE\",\n  \"amenities\": [\"WiFi\", \"Attached Bath\", \"Balcony\", \"Generator\"],\n  \"availableFrom\": \"2026-12-15\"\n}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/landlord/listings?images",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "landlord",
+                "listings"
+              ],
+              "query": [
+                {
+                  "key": "images",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Listings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": [
+                    "/C:/Users/ANM.Rakib/Pictures/Screenshots/Screenshot 2026-11-29 164546.png"
+                  ]
+                },
+                {
+                  "key": "data",
+                  "value": "{\n  \"title\": \"Sunny Single Room near DIU Campus\",\n  \"description\": \"Clean, airy single room with attached balcony, 24/7 water, high-speed WiFi, and peaceful study environment.\",\n  \"location\": \"Dattapara, Ashulia\",\n  \"city\": \"Dhaka\",\n  \"rentAmount\": 6500,\n  \"depositAmount\": 6500,\n  \"roomType\": \"SINGLE_ROOM\",\n  \"preferredGender\": \"MALE\",\n  \"amenities\": [\"WiFi\", \"Attached Bath\", \"Balcony\", \"Generator\"],\n  \"availableFrom\": \"2026-12-15\"\n}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/landlord/listings",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "landlord",
+                "listings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Single List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": [
+                    "/C:/Users/ANM.Rakib/Pictures/Screenshots/Screenshot 2026-11-29 164546.png"
+                  ]
+                },
+                {
+                  "key": "data",
+                  "value": "{\n  \"title\": \"Sunny Single Room near DIU Campus\",\n  \"description\": \"Clean, airy single room with attached balcony, 24/7 water, high-speed WiFi, and peaceful study environment.\",\n  \"location\": \"Dattapara, Ashulia\",\n  \"city\": \"Dhaka\",\n  \"rentAmount\": 6500,\n  \"depositAmount\": 6500,\n  \"roomType\": \"SINGLE_ROOM\",\n  \"preferredGender\": \"MALE\",\n  \"amenities\": [\"WiFi\", \"Attached Bath\", \"Balcony\", \"Generator\"],\n  \"availableFrom\": \"2026-12-15\"\n}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/landlord/listings/dba1f91c-247b-4674-9eac-490a5707c6a7",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "landlord",
+                "listings",
+                "dba1f91c-247b-4674-9eac-490a5707c6a7"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Single Listing",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"rentAmount\": 7000,\r\n    \"amenities\": [\r\n        \"WiFi\",\r\n        \"Attached Bath\",\r\n        \"Balcony\",\r\n        \"Generator\",\r\n        \"Fridge\"\r\n    ]\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/landlord/listings/dba1f91c-247b-4674-9eac-490a5707c6a7",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "landlord",
+                "listings",
+                "dba1f91c-247b-4674-9eac-490a5707c6a7"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Listing Image or Delete",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": [
+                    "/C:/Users/ANM.Rakib/Pictures/Screenshots/Screenshot 2026-11-29 164644.png",
+                    "/C:/Users/ANM.Rakib/Pictures/Screenshots/Screenshot 2026-11-29 164602.png"
+                  ],
+                  "disabled": true
+                },
+                {
+                  "key": "data",
+                  "value": "{\n    \"removeImages\": [\n        \"https://res.cloudinary.com/zboslypz/image/upload/v1796328161/sublethub/listings/blxfyxl7vxtj15ln6ogn.png\"\n    ]\n}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/landlord/listings/dba1f91c-247b-4674-9eac-490a5707c6a7/images",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "landlord",
+                "listings",
+                "dba1f91c-247b-4674-9eac-490a5707c6a7",
+                "images"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Listing Status",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"status\": \"OCCUPIED\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/landlord/listings/dba1f91c-247b-4674-9eac-490a5707c6a7/status",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "landlord",
+                "listings",
+                "dba1f91c-247b-4674-9eac-490a5707c6a7",
+                "status"
               ]
             }
           },
