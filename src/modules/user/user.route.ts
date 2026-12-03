@@ -13,4 +13,10 @@ router.patch(
 	userController.uploadProfileImage,
 );
 
+router.delete(
+	"/profile-image",
+	auth(Role.ADMIN, Role.LANDLORD, Role.TENANT),
+	userController.deleteProfileImage,
+);
+
 export const userRoutes = router;

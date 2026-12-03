@@ -70,6 +70,57 @@ const uploadProfileImage = async (buffer: Buffer, userId: string) => {
     return updatedUser;
 };
 
+const deleteProfileImage = async (userId: string) => {
+    const currentUser = await prisma.user.findUnique({
+        where: {
+            id: userId,
+        },
+        select: {
+            id: true,
+            avatar: true,
+            avatarPublicId: true,
+        },
+    });
+
+    if (!currentUser) {
+        throw new AppError(httpStatus.NOT_FOUND, "User not found");
+    }
+
+    if (!currentUser.avatar && !currentUser.avatarPublicId) {
+        throw new AppError(
+            httpStatus.BAD_REQUEST,
+            "No profile image found to remove",
+        );
+    }
+
+    if (currentUser.avatarPublicId) {
+        try {
+            await cloudinary.uploader.destroy(currentUser.avatarPublicId);
+        } catch (error) {
+            console.error("Failed to delete image from Cloudinary:", error);
+        }
+    }
+
+    const updatedUser = await prisma.user.update({
+        where: {
+            id: userId,
+        },
+        data: {
+            avatar: "",
+            avatarPublicId: "",
+        },
+        omit: {
+            password: true,
+        },
+        include: {
+            profile: true,
+        },
+    });
+
+    return updatedUser;
+};
+
 export const userService = {
     uploadProfileImage,
+    deleteProfileImage
 };

@@ -22,6 +22,19 @@ const uploadProfileImage = catchAsync(async (req: Request, res: Response) => {
 	});
 });
 
+const deleteProfileImage = catchAsync(async (req: Request, res: Response) => {
+	const userId = req.user?.userId as string;
+	const result = await userService.deleteProfileImage(userId);
+
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: "Profile image removed successfully",
+		data: result,
+	});
+});
+
 export const userController = {
 	uploadProfileImage,
+	deleteProfileImage
 };
