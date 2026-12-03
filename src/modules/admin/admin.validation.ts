@@ -22,5 +22,5 @@ const verifyListingStatusZodSchema = z.object({
 export const adminValidation = {
 	verifyUserIdentityZodSchema,
 	updateUserStatusZodSchema,
-	verifyListingStatusZodSchema
+	verifyListingStatusZodSchema,
 };

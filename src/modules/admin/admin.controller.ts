@@ -67,5 +67,5 @@ export const adminController = {
 	verifyUserIdentity,
 	getAllUsers,
 	updateUserStatus,
-	verifyListingStatus
+	verifyListingStatus,
 };

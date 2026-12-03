@@ -216,5 +216,5 @@ export const adminService = {
 	verifyUserIdentity,
 	updateUserStatus,
 	getAllUsers,
-	verifyListingStatus
+	verifyListingStatus,
 };

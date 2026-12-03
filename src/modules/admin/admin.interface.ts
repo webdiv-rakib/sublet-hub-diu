@@ -1,4 +1,8 @@
-import type { ListingStatus, Role, UserStatus } from "../../../generated/prisma/enums";
+import type {
+	ListingStatus,
+	Role,
+	UserStatus,
+} from "../../../generated/prisma/enums";
 
 export interface IVerifyUserIdentityPayload {
 	isIdentityVerified: boolean;

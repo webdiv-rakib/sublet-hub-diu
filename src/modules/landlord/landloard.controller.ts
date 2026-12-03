@@ -5,7 +5,10 @@ import { sendResponse } from "../../utils/sendResponse";
 import { landlordService } from "./landlord.service";
 import { AppError } from "../../utils/AppError";
 import { landlordValidation } from "./landloard.validation";
-import type { IGetMyListingsQuery, IGetReceivedApplicationsQuery } from "./landlord.interface";
+import type {
+	IGetMyListingsQuery,
+	IGetReceivedApplicationsQuery,
+} from "./landlord.interface";
 
 const createListing = catchAsync(async (req: Request, res: Response) => {
 	if (!req.body?.data) {
@@ -241,5 +244,5 @@ export const landlordController = {
 	deleteListing,
 	getReceivedApplications,
 	updateApplicationStatus,
-	getLandlordDashboardStats
+	getLandlordDashboardStats,
 };
