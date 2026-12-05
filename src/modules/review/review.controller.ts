@@ -66,9 +66,26 @@ const deleteReview = catchAsync(async (req: Request, res: Response) => {
 	});
 });
 
+const getMyReviews = catchAsync(async (req: Request, res: Response) => {
+	const tenantId = req.user!.userId;
+	const result = await reviewService.getMyReviews(
+		tenantId,
+		req.query as IGetListingReviewsQuery,
+	);
+
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: "My reviews retrieved successfully",
+		meta: result.meta,
+		data: result.data,
+	});
+});
+
 export const reviewController = {
 	createReview,
 	getReviewsByListing,
 	updateReview,
 	deleteReview,
+	getMyReviews
 };

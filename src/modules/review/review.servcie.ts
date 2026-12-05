@@ -223,9 +223,55 @@ const deleteReview = async (
 	return null;
 };
 
+const getMyReviews = async (
+	tenantId: string,
+	query: IGetListingReviewsQuery,
+) => {
+	const { page = "1", limit = "10" } = query;
+
+	const pageNumber = Math.max(1, Number(page) || 1);
+	const limitNumber = Math.min(100, Math.max(1, Number(limit) || 10));
+	const skip = (pageNumber - 1) * limitNumber;
+
+	const [reviews, total] = await Promise.all([
+		prisma.review.findMany({
+			where: { tenantId },
+			skip,
+			take: limitNumber,
+			orderBy: { createdAt: "desc" },
+			include: {
+				listing: {
+					select: {
+						id: true,
+						title: true,
+						location: true,
+						city: true,
+						images: true,
+						rentAmount: true,
+					},
+				},
+			},
+		}),
+		prisma.review.count({
+			where: { tenantId },
+		}),
+	]);
+
+	return {
+		meta: {
+			page: pageNumber,
+			limit: limitNumber,
+			total,
+			totalPages: Math.ceil(total / limitNumber),
+		},
+		data: reviews,
+	};
+};
+
 export const reviewService = {
 	createReview,
 	getReviewsByListing,
 	updateReview,
 	deleteReview,
+	getMyReviews
 };
