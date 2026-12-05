@@ -109,7 +109,6 @@ const updateListingStatusZodSchema = z.object({
 	}),
 });
 
-
 export const landlordValidation = {
 	createListingZodSchema,
 	updateListingZodSchema,

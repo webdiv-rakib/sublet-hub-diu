@@ -2,10 +2,7 @@ import httpStatus from "http-status";
 import type { UploadApiResponse } from "cloudinary";
 import { cloudinary } from "../../lib/cloudinary";
 import { prisma } from "../../lib/prisma";
-import {
-	ListingStatus,
-	UserStatus,
-} from "../../../generated/prisma/enums";
+import { ListingStatus, UserStatus } from "../../../generated/prisma/enums";
 import type {
 	ICreateListingPayload,
 	IGetMyListingsQuery,
@@ -167,7 +164,6 @@ const getMyListings = async (
 			include: {
 				_count: {
 					select: {
-						applications: true,
 						reviews: true,
 					},
 				},
@@ -195,31 +191,6 @@ const getSingleMyListing = async (landlordId: string, listingId: string) => {
 			id: listingId,
 		},
 		include: {
-			applications: {
-				orderBy: {
-					createdAt: "desc",
-				},
-				include: {
-					tenant: {
-						select: {
-							id: true,
-							name: true,
-							email: true,
-							avatar: true,
-							profile: {
-								select: {
-									phoneNumber: true,
-									gender: true,
-									occupation: true,
-									bio: true,
-									isIdentityVerified: true,
-								},
-							},
-						},
-					},
-					payment: true,
-				},
-			},
 			reviews: {
 				orderBy: {
 					createdAt: "desc",
@@ -236,7 +207,6 @@ const getSingleMyListing = async (landlordId: string, listingId: string) => {
 			},
 			_count: {
 				select: {
-					applications: true,
 					reviews: true,
 				},
 			},

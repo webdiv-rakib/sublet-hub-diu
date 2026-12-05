@@ -1,10 +1,10 @@
 import httpStatus from "http-status";
 import cookieParser from "cookie-parser";
 import express, {
-  type NextFunction,
-  type Application,
-  type Request,
-  type Response,
+	type NextFunction,
+	type Application,
+	type Request,
+	type Response,
 } from "express";
 import cors from "cors";
 import config from "./config";
@@ -15,6 +15,7 @@ import { userRoutes } from "./modules/user/user.route";
 import { adminRoutes } from "./modules/admin/admin.route";
 import { landlordRoutes } from "./modules/landlord/landlord.route";
 import { listingRoutes } from "./modules/listing/listing.route";
+import { reviewRoutes } from "./modules/review/review.route";
 
 const app: Application = express();
 
@@ -23,20 +24,20 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(
-  cors({
-    origin: config.frontend_url,
-    credentials: true,
-  }),
+	cors({
+		origin: config.frontend_url,
+		credentials: true,
+	}),
 );
 
 app.get("/", (req: Request, res: Response) => {
-  const uptimeSeconds = Math.floor(process.uptime());
-  const hours = Math.floor(uptimeSeconds / 3600);
-  const minutes = Math.floor((uptimeSeconds % 3600) / 60);
-  const seconds = uptimeSeconds % 60;
-  const formattedUptime = `${hours}h ${minutes}m ${seconds}s`;
+	const uptimeSeconds = Math.floor(process.uptime());
+	const hours = Math.floor(uptimeSeconds / 3600);
+	const minutes = Math.floor((uptimeSeconds % 3600) / 60);
+	const seconds = uptimeSeconds % 60;
+	const formattedUptime = `${hours}h ${minutes}m ${seconds}s`;
 
-  res.status(200).send(`
+	res.status(200).send(`
     <!DOCTYPE html>
     <html lang="en">
       <head>
@@ -234,6 +235,7 @@ app.use("/api/v1/user", userRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/landlord", landlordRoutes);
 app.use("/api/v1/listings", listingRoutes);
+app.use("/api/v1/reviews", reviewRoutes);
 
 // app.get("/test", async (req: Request, res: Response, next: NextFunction) => {
 // 	try {

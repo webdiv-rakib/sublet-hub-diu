@@ -5,9 +5,7 @@ import { sendResponse } from "../../utils/sendResponse";
 import { landlordService } from "./landlord.service";
 import { AppError } from "../../utils/AppError";
 import { landlordValidation } from "./landloard.validation";
-import type {
-	IGetMyListingsQuery,
-} from "./landlord.interface";
+import type { IGetMyListingsQuery } from "./landlord.interface";
 
 const createListing = catchAsync(async (req: Request, res: Response) => {
 	if (!req.body?.data) {
