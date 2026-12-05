@@ -137,10 +137,7 @@ const maskPhoneNumber = (phone: string | null | undefined): string | null => {
 	return `${trimmed.slice(0, 5)}${"*".repeat(trimmed.length - 5)}`;
 };
 
-const getSinglePublicListing = async (
-	listingId: string,
-	userId?: string,
-) => {
+const getSinglePublicListing = async (listingId: string, userId?: string) => {
 	const [listing, savedRecord] = await Promise.all([
 		prisma.listing.findUnique({
 			where: {
@@ -186,16 +183,16 @@ const getSinglePublicListing = async (
 		}),
 		userId
 			? prisma.savedListing.findUnique({
-				where: {
-					tenantId_listingId: {
-						tenantId: userId,
-						listingId,
+					where: {
+						tenantId_listingId: {
+							tenantId: userId,
+							listingId,
+						},
 					},
-				},
-				select: {
-					id: true,
-				},
-			})
+					select: {
+						id: true,
+					},
+				})
 			: Promise.resolve(null),
 	]);
 
@@ -218,11 +215,9 @@ const getSinglePublicListing = async (
 			...listing.landlord,
 			profile: listing.landlord.profile
 				? {
-					...listing.landlord.profile,
-					phoneNumber: isAuthenticated
-						? rawPhone
-						: maskPhoneNumber(rawPhone),
-				}
+						...listing.landlord.profile,
+						phoneNumber: isAuthenticated ? rawPhone : maskPhoneNumber(rawPhone),
+					}
 				: null,
 		},
 	};

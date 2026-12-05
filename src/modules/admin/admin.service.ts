@@ -7,7 +7,7 @@ import type {
 	IVerifyUserIdentityPayload,
 } from "./admin.interface";
 import { AppError } from "../../utils/AppError";
-import type { Prisma } from "../../../generated/prisma/browser";
+import type { ListingStatus, Prisma } from "../../../generated/prisma/browser";
 
 const verifyUserIdentity = async (
 	targetUserId: string,
@@ -212,9 +212,126 @@ const verifyListingStatus = async (
 	return updatedListing;
 };
 
+const getAllAdminListings = async (query: {
+	searchTerm?: string;
+	status?: ListingStatus;
+	page?: string;
+	limit?: string;
+}) => {
+	const { searchTerm, status, page = "1", limit = "10" } = query;
+
+	const pageNumber = Math.max(1, Number(page) || 1);
+	const limitNumber = Math.min(100, Math.max(1, Number(limit) || 10));
+	const skip = (pageNumber - 1) * limitNumber;
+
+	const andConditions: Prisma.ListingWhereInput[] = [];
+
+	if (searchTerm) {
+		andConditions.push({
+			OR: [
+				{ title: { contains: searchTerm, mode: "insensitive" } },
+				{ location: { contains: searchTerm, mode: "insensitive" } },
+				{ city: { contains: searchTerm, mode: "insensitive" } },
+			],
+		});
+	}
+
+	if (status) {
+		andConditions.push({ status });
+	}
+
+	const whereConditions: Prisma.ListingWhereInput =
+		andConditions.length > 0 ? { AND: andConditions } : {};
+
+	const [listings, total] = await Promise.all([
+		prisma.listing.findMany({
+			where: whereConditions,
+			skip,
+			take: limitNumber,
+			orderBy: { createdAt: "desc" },
+			include: {
+				landlord: {
+					select: {
+						id: true,
+						name: true,
+						email: true,
+						profile: {
+							select: {
+								phoneNumber: true,
+								isIdentityVerified: true,
+							},
+						},
+					},
+				},
+			},
+		}),
+		prisma.listing.count({ where: whereConditions }),
+	]);
+
+	return {
+		meta: {
+			page: pageNumber,
+			limit: limitNumber,
+			total,
+			totalPages: Math.ceil(total / limitNumber),
+		},
+		data: listings,
+	};
+};
+
+const getAdminDashboardStats = async () => {
+	const [usersByRole, listingsByStatus, totalReviews, totalSavedListings] =
+		await Promise.all([
+			prisma.user.groupBy({
+				by: ["role"],
+				_count: { id: true },
+			}),
+			prisma.listing.groupBy({
+				by: ["status"],
+				_count: { id: true },
+			}),
+			prisma.review.count(),
+			prisma.savedListing.count(),
+		]);
+
+	const users = {
+		total: 0,
+		TENANT: 0,
+		LANDLORD: 0,
+		ADMIN: 0,
+	};
+
+	for (const item of usersByRole) {
+		users[item.role] = item._count.id;
+		users.total += item._count.id;
+	}
+
+	const listings = {
+		total: 0,
+		AVAILABLE: 0,
+		OCCUPIED: 0,
+		PENDING_VERIFICATION: 0,
+		BLOCKED: 0,
+	};
+
+	for (const item of listingsByStatus) {
+		listings[item.status] = item._count.id;
+		listings.total += item._count.id;
+	}
+
+	return {
+		users,
+		listings,
+		totalReviews,
+		totalSavedListings,
+	};
+};
+
 export const adminService = {
 	verifyUserIdentity,
 	updateUserStatus,
 	getAllUsers,
 	verifyListingStatus,
+	getAllAdminListings,
+	getAdminDashboardStats,
 };

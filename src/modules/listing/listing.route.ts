@@ -5,6 +5,10 @@ import { optionalAuth } from "../../middlewares/auth";
 const router = Router();
 
 router.get("/", listingController.getAllPublicListings);
-router.get("/:listingId", optionalAuth, listingController.getSinglePublicListing);
+router.get(
+	"/:listingId",
+	optionalAuth,
+	listingController.getSinglePublicListing,
+);
 
 export const listingRoutes = router;

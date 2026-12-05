@@ -29,4 +29,12 @@ router.patch(
 	adminController.verifyListingStatus,
 );
 
+router.get("/listings", auth(Role.ADMIN), adminController.getAllAdminListings);
+
+router.get(
+	"/dashboard-stats",
+	auth(Role.ADMIN),
+	adminController.getAdminDashboardStats,
+);
+
 export const adminRoutes = router;

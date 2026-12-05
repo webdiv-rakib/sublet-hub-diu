@@ -63,9 +63,36 @@ const verifyListingStatus = catchAsync(async (req: Request, res: Response) => {
 	});
 });
 
+const getAllAdminListings = catchAsync(async (req: Request, res: Response) => {
+	const result = await adminService.getAllAdminListings(req.query);
+
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: "All listings retrieved successfully",
+		meta: result.meta,
+		data: result.data,
+	});
+});
+
+const getAdminDashboardStats = catchAsync(
+	async (_req: Request, res: Response) => {
+		const result = await adminService.getAdminDashboardStats();
+
+		sendResponse(res, {
+			statusCode: httpStatus.OK,
+			success: true,
+			message: "Admin dashboard statistics retrieved successfully",
+			data: result,
+		});
+	},
+);
+
 export const adminController = {
 	verifyUserIdentity,
 	getAllUsers,
 	updateUserStatus,
 	verifyListingStatus,
+	getAllAdminListings,
+	getAdminDashboardStats,
 };
