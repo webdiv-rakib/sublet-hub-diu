@@ -42,6 +42,14 @@ const createListing = async (
 ) => {
 	const landlord = await prisma.user.findUnique({
 		where: { id: landlordId },
+		include: {
+			profile: {
+				select: {
+					phoneNumber: true,
+					isIdentityVerified: true,
+				},
+			},
+		},
 	});
 
 	if (!landlord) {
@@ -50,6 +58,13 @@ const createListing = async (
 
 	if (landlord.status === UserStatus.BLOCKED) {
 		throw new AppError(httpStatus.FORBIDDEN, "Your account has been blocked");
+	}
+
+	if (!landlord.profile?.phoneNumber?.trim()) {
+		throw new AppError(
+			httpStatus.BAD_REQUEST,
+			"Please add a phone number to your profile before creating a listing so tenants can contact you directly.",
+		);
 	}
 
 	if (!files || files.length === 0) {
@@ -77,7 +92,7 @@ const createListing = async (
 			...(payload.preferredGender && {
 				preferredGender: payload.preferredGender,
 			}),
-			amenities: payload.amenities,
+			amenities: payload.amenities ?? [],
 			images: imageUrls,
 			availableFrom: new Date(payload.availableFrom),
 		},
@@ -88,6 +103,12 @@ const createListing = async (
 					name: true,
 					email: true,
 					avatar: true,
+					profile: {
+						select: {
+							phoneNumber: true,
+							isIdentityVerified: true,
+						},
+					},
 				},
 			},
 		},

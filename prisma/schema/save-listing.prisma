@@ -1,0 +1,13 @@
+model SavedListing {
+    id        String   @id @default(uuid())
+    tenantId  String
+    listingId String
+    createdAt DateTime @default(now())
+
+    tenant  User    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+    listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+    @@unique([tenantId, listingId])
+    @@index([tenantId])
+    @@map("saved_listings")
+}

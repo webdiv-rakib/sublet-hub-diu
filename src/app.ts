@@ -16,6 +16,7 @@ import { adminRoutes } from "./modules/admin/admin.route";
 import { landlordRoutes } from "./modules/landlord/landlord.route";
 import { listingRoutes } from "./modules/listing/listing.route";
 import { reviewRoutes } from "./modules/review/review.route";
+import { wishlistRoutes } from "./modules/wishlist/wishlist.route";
 
 const app: Application = express();
 
@@ -236,6 +237,7 @@ app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/landlord", landlordRoutes);
 app.use("/api/v1/listings", listingRoutes);
 app.use("/api/v1/reviews", reviewRoutes);
+app.use("/api/v1/wishlists", wishlistRoutes);
 
 // app.get("/test", async (req: Request, res: Response, next: NextFunction) => {
 // 	try {

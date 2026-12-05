@@ -14,9 +14,10 @@ model User {
   createdAt         DateTime     @default(now())
   updatedAt         DateTime     @updatedAt
 
-  profile      Profile?
-  listings     Listing[]           @relation("LandlordListings")
-  reviews      Review[]            @relation("TenantReviews")
+  profile       Profile?
+  listings      Listing[]      @relation("LandlordListings")
+  reviews       Review[]       @relation("TenantReviews")
+  savedListings SavedListing[]
 
   @@index([email, role])
   @@index([googleId])

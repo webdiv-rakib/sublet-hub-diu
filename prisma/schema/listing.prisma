@@ -17,6 +17,7 @@ model Listing {
 
   landlord         User                @relation("LandlordListings", fields: [landlordId], references: [id], onDelete: Cascade)
   reviews          Review[]
+  savedBy       SavedListing[]
 
   @@index([city, status, rentAmount])
   @@index([landlordId])
