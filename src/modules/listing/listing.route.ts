@@ -1,9 +1,10 @@
 import { Router } from "express";
 import { listingController } from "./listing.controller";
+import { optionalAuth } from "../../middlewares/auth";
 
 const router = Router();
 
 router.get("/", listingController.getAllPublicListings);
-router.get("/:listingId", listingController.getSinglePublicListing);
+router.get("/:listingId", optionalAuth, listingController.getSinglePublicListing);
 
 export const listingRoutes = router;

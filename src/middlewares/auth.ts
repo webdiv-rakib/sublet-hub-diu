@@ -19,15 +19,21 @@ declare global {
 	}
 }
 
+const extractToken = (req: Request): string | undefined => {
+	if (req.cookies?.accessToken) {
+		return req.cookies.accessToken;
+	}
+	if (req.headers.authorization?.startsWith("Bearer ")) {
+		return req.headers.authorization.split(" ")[1];
+	}
+	return req.headers.authorization;
+};
+
 // auth(Role.ADMIN, Role.USER, Role.Author)
 // auth() => ...requiredRoles => [Role.ADMIN, Role.USER, Role.AUTHOR]
 export const auth = (...requiredRoles: Role[]) => {
 	return catchAsync(async (req: Request, res: Response, next: NextFunction) => {
-		const token = req.cookies.accessToken
-			? req.cookies.accessToken
-			: req.headers.authorization?.startsWith("Bearer ")
-				? req.headers.authorization?.split(" ")[1]
-				: req.headers.authorization;
+		const token = extractToken(req);
 
 		if (!token) {
 			throw new Error(
@@ -76,3 +82,48 @@ export const auth = (...requiredRoles: Role[]) => {
 		next();
 	});
 };
+
+// Populates req.user when a valid token is present; treats caller as guest otherwise
+export const optionalAuth = catchAsync(
+	async (req: Request, _res: Response, next: NextFunction) => {
+		const token = extractToken(req);
+
+		if (!token) {
+			return next();
+		}
+
+		const verifiedToken = jwtUtils.verifyToken(token, config.jwt_access_secret);
+
+		if (!verifiedToken.success) {
+			return next();
+		}
+
+		const { email, name, userId, role } = verifiedToken.data as JwtPayload;
+
+		const user = await prisma.user.findUnique({
+			where: {
+				id: userId,
+				email,
+				role,
+			},
+			select: {
+				id: true,
+				email: true,
+				name: true,
+				role: true,
+				status: true,
+			},
+		});
+
+		if (user && user.status !== "BLOCKED") {
+			req.user = {
+				email: user.email,
+				name: user.name,
+				userId: user.id,
+				role: user.role,
+			};
+		}
+
+		next();
+	},
+);

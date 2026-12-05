@@ -130,49 +130,74 @@ const getAllPublicListings = async (query: IGetPublicListingsQuery) => {
 	};
 };
 
-const getSinglePublicListing = async (listingId: string) => {
-	const listing = await prisma.listing.findUnique({
-		where: {
-			id: listingId,
-		},
-		include: {
-			landlord: {
+const maskPhoneNumber = (phone: string | null | undefined): string | null => {
+	if (!phone) return null;
+	const trimmed = phone.trim();
+	if (trimmed.length <= 5) return "*****";
+	return `${trimmed.slice(0, 5)}${"*".repeat(trimmed.length - 5)}`;
+};
+
+const getSinglePublicListing = async (
+	listingId: string,
+	userId?: string,
+) => {
+	const [listing, savedRecord] = await Promise.all([
+		prisma.listing.findUnique({
+			where: {
+				id: listingId,
+			},
+			include: {
+				landlord: {
+					select: {
+						id: true,
+						name: true,
+						email: true,
+						avatar: true,
+						profile: {
+							select: {
+								phoneNumber: true,
+								occupation: true,
+								bio: true,
+								isIdentityVerified: true,
+							},
+						},
+					},
+				},
+				reviews: {
+					orderBy: {
+						createdAt: "desc",
+					},
+					include: {
+						tenant: {
+							select: {
+								id: true,
+								name: true,
+								avatar: true,
+							},
+						},
+					},
+				},
+				_count: {
+					select: {
+						reviews: true,
+					},
+				},
+			},
+		}),
+		userId
+			? prisma.savedListing.findUnique({
+				where: {
+					tenantId_listingId: {
+						tenantId: userId,
+						listingId,
+					},
+				},
 				select: {
 					id: true,
-					name: true,
-					email: true,
-					avatar: true,
-					profile: {
-						select: {
-							phoneNumber: true,
-							occupation: true,
-							bio: true,
-							isIdentityVerified: true,
-						},
-					},
 				},
-			},
-			reviews: {
-				orderBy: {
-					createdAt: "desc",
-				},
-				include: {
-					tenant: {
-						select: {
-							id: true,
-							name: true,
-							avatar: true,
-						},
-					},
-				},
-			},
-			_count: {
-				select: {
-					reviews: true,
-				},
-			},
-		},
-	});
+			})
+			: Promise.resolve(null),
+	]);
 
 	if (
 		!listing ||
@@ -182,7 +207,25 @@ const getSinglePublicListing = async (listingId: string) => {
 		throw new AppError(httpStatus.NOT_FOUND, "Listing not found");
 	}
 
-	return listing;
+	const isAuthenticated = Boolean(userId);
+	const rawPhone = listing.landlord.profile?.phoneNumber ?? null;
+
+	return {
+		...listing,
+		isContactMasked: !isAuthenticated,
+		isSaved: Boolean(savedRecord),
+		landlord: {
+			...listing.landlord,
+			profile: listing.landlord.profile
+				? {
+					...listing.landlord.profile,
+					phoneNumber: isAuthenticated
+						? rawPhone
+						: maskPhoneNumber(rawPhone),
+				}
+				: null,
+		},
+	};
 };
 
 export const listingService = {

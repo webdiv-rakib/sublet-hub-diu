@@ -22,7 +22,12 @@ const getAllPublicListings = catchAsync(async (req: Request, res: Response) => {
 const getSinglePublicListing = catchAsync(
 	async (req: Request, res: Response) => {
 		const listingId = req.params.listingId as string;
-		const result = await listingService.getSinglePublicListing(listingId);
+		const userId = req.user?.userId as string;
+
+		const result = await listingService.getSinglePublicListing(
+			listingId,
+			userId,
+		);
 
 		sendResponse(res, {
 			statusCode: httpStatus.OK,
