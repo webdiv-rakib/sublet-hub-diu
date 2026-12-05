@@ -51,19 +51,6 @@ router.delete(
 );
 
 router.get(
-	"/applications",
-	auth(Role.LANDLORD),
-	landlordController.getReceivedApplications,
-);
-
-router.patch(
-	"/applications/:applicationId/status",
-	auth(Role.LANDLORD),
-	validateRequest(landlordValidation.updateApplicationStatusZodSchema),
-	landlordController.updateApplicationStatus,
-);
-
-router.get(
 	"/dashboard-stats",
 	auth(Role.LANDLORD),
 	landlordController.getLandlordDashboardStats,

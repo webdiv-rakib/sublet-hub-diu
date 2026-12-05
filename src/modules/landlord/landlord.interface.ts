@@ -1,5 +1,4 @@
 import type {
-	ApplicationStatus,
 	Gender,
 	ListingStatus,
 	RoomType,
@@ -11,10 +10,9 @@ export interface ICreateListingPayload {
 	location: string;
 	city: string;
 	rentAmount: number;
-	depositAmount: number;
 	roomType: RoomType;
 	preferredGender?: Gender;
-	amenities: string[];
+	amenities?: string[];
 	availableFrom: string;
 }
 
@@ -35,7 +33,6 @@ export interface IUpdateListingPayload {
 	location?: string;
 	city?: string;
 	rentAmount?: number;
-	depositAmount?: number;
 	roomType?: RoomType;
 	preferredGender?: Gender | null;
 	amenities?: string[];
@@ -48,18 +45,4 @@ export interface IUpdateListingImagesPayload {
 
 export interface IUpdateListingStatusPayload {
 	status: ListingStatus;
-}
-
-export interface IGetReceivedApplicationsQuery {
-	searchTerm?: string;
-	status?: ApplicationStatus;
-	listingId?: string;
-	page?: string;
-	limit?: string;
-	sortBy?: string;
-	sortOrder?: "asc" | "desc";
-}
-
-export interface IUpdateApplicationStatusPayload {
-	status: ApplicationStatus;
 }

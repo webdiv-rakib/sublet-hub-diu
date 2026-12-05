@@ -16,8 +16,6 @@ model User {
 
   profile      Profile?
   listings     Listing[]           @relation("LandlordListings")
-  applications RentalApplication[] @relation("TenantApplications")
-  payments     Payment[]           @relation("TenantPayments")
   reviews      Review[]            @relation("TenantReviews")
 
   @@index([email, role])

@@ -6,7 +6,6 @@ model Listing {
   location         String
   city             String
   rentAmount       Float
-  depositAmount    Float
   roomType         RoomType
   preferredGender  Gender?
   amenities        String[]
@@ -17,7 +16,6 @@ model Listing {
   updatedAt        DateTime      @updatedAt
 
   landlord         User                @relation("LandlordListings", fields: [landlordId], references: [id], onDelete: Cascade)
-  applications     RentalApplication[]
   reviews          Review[]
 
   @@index([city, status, rentAmount])

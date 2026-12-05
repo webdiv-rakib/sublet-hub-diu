@@ -30,21 +30,6 @@ enum ListingStatus {
   BLOCKED
 }
 
-enum ApplicationStatus {
-  PENDING
-  APPROVED
-  REJECTED
-  CONFIRMED
-  CANCELLED
-}
-
-enum PaymentStatus {
-  PENDING
-  PAID
-  FAILED
-  REFUNDED
-}
-
 enum AuthProvider {
   CREDENTIAL
   GOOGLE

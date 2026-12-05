@@ -1,6 +1,5 @@
 import { z } from "zod";
 import {
-	ApplicationStatus,
 	Gender,
 	ListingStatus,
 	RoomType,
@@ -30,9 +29,6 @@ const createListingZodSchema = z.object({
 	rentAmount: z
 		.number({ error: "Rent amount must be a number" })
 		.positive("Rent amount must be greater than 0"),
-	depositAmount: z
-		.number({ error: "Deposit amount must be a number" })
-		.min(0, "Deposit amount cannot be negative"),
 	roomType: z.nativeEnum(RoomType, {
 		error: "Invalid room type",
 	}),
@@ -78,10 +74,6 @@ const updateListingZodSchema = z
 			.number({ error: "Rent amount must be a number" })
 			.positive("Rent amount must be greater than 0")
 			.optional(),
-		depositAmount: z
-			.number({ error: "Deposit amount must be a number" })
-			.min(0, "Deposit amount cannot be negative")
-			.optional(),
 		roomType: z
 			.nativeEnum(RoomType, {
 				error: "Invalid room type",
@@ -117,16 +109,10 @@ const updateListingStatusZodSchema = z.object({
 	}),
 });
 
-const updateApplicationStatusZodSchema = z.object({
-	status: z.enum([ApplicationStatus.APPROVED, ApplicationStatus.REJECTED], {
-		error: "Status must be either APPROVED or REJECTED",
-	}),
-});
 
 export const landlordValidation = {
 	createListingZodSchema,
 	updateListingZodSchema,
 	updateListingImagesZodSchema,
 	updateListingStatusZodSchema,
-	updateApplicationStatusZodSchema,
 };

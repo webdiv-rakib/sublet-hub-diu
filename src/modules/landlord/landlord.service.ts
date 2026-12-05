@@ -3,16 +3,12 @@ import type { UploadApiResponse } from "cloudinary";
 import { cloudinary } from "../../lib/cloudinary";
 import { prisma } from "../../lib/prisma";
 import {
-	ApplicationStatus,
 	ListingStatus,
-	PaymentStatus,
 	UserStatus,
 } from "../../../generated/prisma/enums";
 import type {
 	ICreateListingPayload,
 	IGetMyListingsQuery,
-	IGetReceivedApplicationsQuery,
-	IUpdateApplicationStatusPayload,
 	IUpdateListingImagesPayload,
 	IUpdateListingPayload,
 	IUpdateListingStatusPayload,
@@ -80,7 +76,6 @@ const createListing = async (
 			location: payload.location,
 			city: payload.city,
 			rentAmount: Number(payload.rentAmount),
-			depositAmount: Number(payload.depositAmount),
 			roomType: payload.roomType,
 			...(payload.preferredGender && {
 				preferredGender: payload.preferredGender,
@@ -440,19 +435,6 @@ const updateListingStatus = async (
 const deleteListing = async (landlordId: string, listingId: string) => {
 	const existingListing = await prisma.listing.findUnique({
 		where: { id: listingId },
-		include: {
-			applications: {
-				where: {
-					status: {
-						in: [ApplicationStatus.PENDING, ApplicationStatus.APPROVED],
-					},
-				},
-				select: {
-					id: true,
-					status: true,
-				},
-			},
-		},
 	});
 
 	if (!existingListing) {
@@ -463,13 +445,6 @@ const deleteListing = async (landlordId: string, listingId: string) => {
 		throw new AppError(
 			httpStatus.FORBIDDEN,
 			"You are not authorized to delete this listing",
-		);
-	}
-
-	if (existingListing.applications.length > 0) {
-		throw new AppError(
-			httpStatus.BAD_REQUEST,
-			"Cannot delete listing while it has pending or approved rental applications. Resolve or reject them first.",
 		);
 	}
 
@@ -492,262 +467,39 @@ const deleteListing = async (landlordId: string, listingId: string) => {
 	return null;
 };
 
-const getReceivedApplications = async (
-	landlordId: string,
-	query: IGetReceivedApplicationsQuery,
-) => {
-	const {
-		searchTerm,
-		status,
-		listingId,
-		page = "1",
-		limit = "10",
-		sortBy = "createdAt",
-		sortOrder = "desc",
-	} = query;
-
-	const pageNumber = Math.max(1, Number(page) || 1);
-	const limitNumber = Math.min(100, Math.max(1, Number(limit) || 10));
-	const skip = (pageNumber - 1) * limitNumber;
-
-	const andConditions: Prisma.RentalApplicationWhereInput[] = [
-		{
-			listing: {
-				landlordId,
-			},
-		},
-	];
-
-	if (status) {
-		andConditions.push({ status });
-	}
-
-	if (listingId) {
-		andConditions.push({ listingId });
-	}
-
-	if (searchTerm) {
-		andConditions.push({
-			OR: [
-				{
-					tenant: {
-						name: { contains: searchTerm, mode: "insensitive" },
-					},
-				},
-				{
-					tenant: {
-						email: { contains: searchTerm, mode: "insensitive" },
-					},
-				},
-				{
-					listing: {
-						title: { contains: searchTerm, mode: "insensitive" },
-					},
-				},
-			],
-		});
-	}
-
-	const whereConditions: Prisma.RentalApplicationWhereInput = {
-		AND: andConditions,
-	};
-
-	const allowedSortFields = ["createdAt", "updatedAt", "moveInDate"];
-	const safeSortBy = allowedSortFields.includes(sortBy) ? sortBy : "createdAt";
-	const safeSortOrder = sortOrder === "asc" ? "asc" : "desc";
-
-	const [applications, total] = await Promise.all([
-		prisma.rentalApplication.findMany({
-			where: whereConditions,
-			skip,
-			take: limitNumber,
-			orderBy: {
-				[safeSortBy]: safeSortOrder,
-			},
-			include: {
-				listing: {
-					select: {
-						id: true,
-						title: true,
-						city: true,
-						location: true,
-						rentAmount: true,
-						depositAmount: true,
-						roomType: true,
-						status: true,
-						images: true,
-					},
-				},
-				tenant: {
-					select: {
-						id: true,
-						name: true,
-						email: true,
-						avatar: true,
-						profile: {
-							select: {
-								phoneNumber: true,
-								gender: true,
-								occupation: true,
-								bio: true,
-								isIdentityVerified: true,
-							},
-						},
-					},
-				},
-				payment: true,
-			},
-		}),
-		prisma.rentalApplication.count({
-			where: whereConditions,
-		}),
-	]);
-
-	return {
-		meta: {
-			page: pageNumber,
-			limit: limitNumber,
-			total,
-			totalPages: Math.ceil(total / limitNumber),
-		},
-		data: applications,
-	};
-};
-
-const updateApplicationStatus = async (
-	landlordId: string,
-	applicationId: string,
-	payload: IUpdateApplicationStatusPayload,
-) => {
-	const existingApplication = await prisma.rentalApplication.findUnique({
-		where: { id: applicationId },
-		include: {
-			listing: {
-				select: {
-					id: true,
-					title: true,
-					landlordId: true,
-					status: true,
-				},
-			},
-		},
-	});
-
-	if (!existingApplication) {
-		throw new AppError(httpStatus.NOT_FOUND, "Rental application not found");
-	}
-
-	if (existingApplication.listing.landlordId !== landlordId) {
-		throw new AppError(
-			httpStatus.FORBIDDEN,
-			"You are not authorized to manage this rental application",
-		);
-	}
-
-	if (existingApplication.status !== ApplicationStatus.PENDING) {
-		throw new AppError(
-			httpStatus.BAD_REQUEST,
-			`Cannot update status because this application is already ${existingApplication.status}`,
-		);
-	}
-
-	if (
-		payload.status === ApplicationStatus.APPROVED &&
-		existingApplication.listing.status !== ListingStatus.AVAILABLE
-	) {
-		throw new AppError(
-			httpStatus.BAD_REQUEST,
-			`Cannot approve application because the listing is currently ${existingApplication.listing.status}`,
-		);
-	}
-
-	const updatedApplication = await prisma.rentalApplication.update({
-		where: { id: applicationId },
-		data: {
-			status: payload.status,
-		},
-		include: {
-			listing: {
-				select: {
-					id: true,
-					title: true,
-					location: true,
-					city: true,
-					rentAmount: true,
-					depositAmount: true,
-					status: true,
-				},
-			},
-			tenant: {
-				select: {
-					id: true,
-					name: true,
-					email: true,
-					avatar: true,
-				},
-			},
-		},
-	});
-
-	return updatedApplication;
-};
-
 const getLandlordDashboardStats = async (landlordId: string) => {
-	const [
-		listingsByStatus,
-		applicationsByStatus,
-		earningsAggregate,
-		recentApplications,
-	] = await Promise.all([
+	const [listingsByStatus, totalReviews, recentListings] = await Promise.all([
 		prisma.listing.groupBy({
 			by: ["status"],
 			where: { landlordId },
 			_count: { id: true },
 		}),
-		prisma.rentalApplication.groupBy({
-			by: ["status"],
+		prisma.review.count({
 			where: {
 				listing: { landlordId },
 			},
-			_count: { id: true },
 		}),
-		prisma.payment.aggregate({
-			where: {
-				paymentStatus: PaymentStatus.PAID,
-				application: {
-					listing: { landlordId },
-				},
-			},
-			_sum: { amount: true },
-			_count: { id: true },
-		}),
-		prisma.rentalApplication.findMany({
-			where: {
-				listing: { landlordId },
-			},
+		prisma.listing.findMany({
+			where: { landlordId },
 			take: 5,
 			orderBy: { createdAt: "desc" },
-			include: {
-				listing: {
+			select: {
+				id: true,
+				title: true,
+				location: true,
+				rentAmount: true,
+				status: true,
+				createdAt: true,
+				_count: {
 					select: {
-						id: true,
-						title: true,
-						rentAmount: true,
-					},
-				},
-				tenant: {
-					select: {
-						id: true,
-						name: true,
-						email: true,
-						avatar: true,
+						reviews: true,
 					},
 				},
 			},
 		}),
 	]);
 
-	const listingCounts = {
+	const listingCounts: Record<ListingStatus, number> & { total: number } = {
 		total: 0,
 		AVAILABLE: 0,
 		OCCUPIED: 0,
@@ -760,30 +512,10 @@ const getLandlordDashboardStats = async (landlordId: string) => {
 		listingCounts.total += item._count.id;
 	}
 
-	const applicationCounts: Record<ApplicationStatus, number> & {
-		total: number;
-	} = {
-		total: 0,
-		PENDING: 0,
-		APPROVED: 0,
-		REJECTED: 0,
-		CANCELLED: 0,
-		CONFIRMED: 0,
-	};
-
-	for (const item of applicationsByStatus) {
-		applicationCounts[item.status] = item._count.id;
-		applicationCounts.total += item._count.id;
-	}
-
 	return {
 		listings: listingCounts,
-		applications: applicationCounts,
-		earnings: {
-			totalEarnings: earningsAggregate._sum.amount ?? 0,
-			totalCompletedPayments: earningsAggregate._count.id,
-		},
-		recentApplications,
+		totalReviews,
+		recentListings,
 	};
 };
 
@@ -795,7 +527,5 @@ export const landlordService = {
 	updateListingImages,
 	updateListingStatus,
 	deleteListing,
-	getReceivedApplications,
-	updateApplicationStatus,
 	getLandlordDashboardStats,
 };

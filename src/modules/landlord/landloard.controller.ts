@@ -7,7 +7,6 @@ import { AppError } from "../../utils/AppError";
 import { landlordValidation } from "./landloard.validation";
 import type {
 	IGetMyListingsQuery,
-	IGetReceivedApplicationsQuery,
 } from "./landlord.interface";
 
 const createListing = catchAsync(async (req: Request, res: Response) => {
@@ -182,44 +181,6 @@ const deleteListing = catchAsync(async (req: Request, res: Response) => {
 	});
 });
 
-const getReceivedApplications = catchAsync(
-	async (req: Request, res: Response) => {
-		const landlordId = req.user?.userId as string;
-		const result = await landlordService.getReceivedApplications(
-			landlordId,
-			req.query as IGetReceivedApplicationsQuery,
-		);
-
-		sendResponse(res, {
-			statusCode: httpStatus.OK,
-			success: true,
-			message: "Received rental applications retrieved successfully",
-			meta: result.meta,
-			data: result.data,
-		});
-	},
-);
-
-const updateApplicationStatus = catchAsync(
-	async (req: Request, res: Response) => {
-		const landlordId = req.user?.userId as string;
-		const applicationId = req.params.applicationId as string;
-
-		const result = await landlordService.updateApplicationStatus(
-			landlordId,
-			applicationId,
-			req.body,
-		);
-
-		sendResponse(res, {
-			statusCode: httpStatus.OK,
-			success: true,
-			message: `Rental application ${result.status.toLowerCase()} successfully`,
-			data: result,
-		});
-	},
-);
-
 const getLandlordDashboardStats = catchAsync(
 	async (req: Request, res: Response) => {
 		const landlordId = req.user?.userId as string;
@@ -242,7 +203,5 @@ export const landlordController = {
 	updateListingImages,
 	updateListingStatus,
 	deleteListing,
-	getReceivedApplications,
-	updateApplicationStatus,
 	getLandlordDashboardStats,
 };
