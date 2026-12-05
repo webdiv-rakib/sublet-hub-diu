@@ -38,7 +38,26 @@ const getSinglePublicListing = catchAsync(
 	},
 );
 
+const getListingsByLandlord = catchAsync(
+	async (req: Request, res: Response) => {
+		const landlordId = req.params.landlordId as string;
+		const result = await listingService.getListingsByLandlord(
+			landlordId,
+			req.query,
+		);
+
+		sendResponse(res, {
+			statusCode: httpStatus.OK,
+			success: true,
+			message: "Landlord listings retrieved successfully",
+			meta: result.meta,
+			data: result.data,
+		});
+	},
+);
+
 export const listingController = {
 	getAllPublicListings,
 	getSinglePublicListing,
+	getListingsByLandlord
 };

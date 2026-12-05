@@ -223,7 +223,77 @@ const getSinglePublicListing = async (listingId: string, userId?: string) => {
 	};
 };
 
+const getListingsByLandlord = async (
+	landlordId: string,
+	query: { page?: string; limit?: string },
+) => {
+	const landlord = await prisma.user.findUnique({
+		where: { id: landlordId },
+		select: {
+			id: true,
+			name: true,
+			avatar: true,
+			status: true,
+			createdAt: true,
+			profile: {
+				select: {
+					occupation: true,
+					bio: true,
+					isIdentityVerified: true,
+				},
+			},
+		},
+	});
+
+	if (!landlord || landlord.status === "BLOCKED") {
+		throw new AppError(httpStatus.NOT_FOUND, "Landlord not found");
+	}
+
+	const { page = "1", limit = "10" } = query;
+	const pageNumber = Math.max(1, Number(page) || 1);
+	const limitNumber = Math.min(100, Math.max(1, Number(limit) || 10));
+	const skip = (pageNumber - 1) * limitNumber;
+
+	const whereConditions = {
+		landlordId,
+		status: ListingStatus.AVAILABLE,
+	};
+
+	const [listings, total] = await Promise.all([
+		prisma.listing.findMany({
+			where: whereConditions,
+			skip,
+			take: limitNumber,
+			orderBy: { createdAt: "desc" },
+			include: {
+				_count: {
+					select: {
+						reviews: true,
+					},
+				},
+			},
+		}),
+		prisma.listing.count({
+			where: whereConditions,
+		}),
+	]);
+
+	return {
+		meta: {
+			page: pageNumber,
+			limit: limitNumber,
+			total,
+			totalPages: Math.ceil(total / limitNumber),
+		},
+		data: {
+			landlord,
+			listings,
+		},
+	};
+};
+
 export const listingService = {
 	getAllPublicListings,
 	getSinglePublicListing,
+	getListingsByLandlord
 };
