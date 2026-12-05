@@ -208,8 +208,40 @@ const updateMyProfile = async (
 	return updatedUser;
 };
 
+const getMyProfile = async (userId: string) => {
+	const user = await prisma.user.findUnique({
+		where: { id: userId },
+		select: {
+			id: true,
+			name: true,
+			email: true,
+			role: true,
+			status: true,
+			avatar: true,
+			isEmailVerified: true,
+			createdAt: true,
+			updatedAt: true,
+			profile: true,
+			_count: {
+				select: {
+					listings: true,
+					reviews: true,
+					savedListings: true,
+				},
+			},
+		},
+	});
+
+	if (!user) {
+		throw new AppError(httpStatus.NOT_FOUND, "User profile not found");
+	}
+
+	return user;
+};
+
 export const userService = {
 	uploadProfileImage,
 	deleteProfileImage,
 	updateMyProfile,
+	getMyProfile
 };

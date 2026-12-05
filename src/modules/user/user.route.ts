@@ -28,4 +28,10 @@ router.patch(
 	userController.updateMyProfile,
 );
 
+router.get(
+	"/my-profile",
+	auth(Role.ADMIN, Role.LANDLORD, Role.TENANT),
+	userController.getMyProfile,
+);
+
 export const userRoutes = router;

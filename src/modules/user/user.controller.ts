@@ -46,8 +46,21 @@ const updateMyProfile = catchAsync(async (req: Request, res: Response) => {
 	});
 });
 
+const getMyProfile = catchAsync(async (req: Request, res: Response) => {
+	const userId = req.user!.userId;
+	const result = await userService.getMyProfile(userId);
+
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: "User profile retrieved successfully",
+		data: result,
+	});
+});
+
 export const userController = {
 	uploadProfileImage,
 	deleteProfileImage,
 	updateMyProfile,
+	getMyProfile
 };
