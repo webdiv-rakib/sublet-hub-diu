@@ -8,6 +8,25 @@ import type {
 } from "./admin.interface";
 import { AppError } from "../../utils/AppError";
 import type { ListingStatus, Prisma } from "../../../generated/prisma/browser";
+import { cloudinary } from "../../lib/cloudinary";
+
+const extractCloudinaryPublicId = (imageUrl: string): string | null => {
+	try {
+		const urlParts = imageUrl.split("/upload/");
+		const rawPath = urlParts[1];
+		if (!rawPath) return null;
+
+		// Remove version prefix (e.g., v1712345678/) and file extension
+		const pathWithoutVersion = rawPath.replace(/^v\d+\//, "");
+		const lastDotIndex = pathWithoutVersion.lastIndexOf(".");
+
+		return lastDotIndex !== -1
+			? pathWithoutVersion.slice(0, lastDotIndex)
+			: pathWithoutVersion;
+	} catch {
+		return null;
+	}
+};
 
 const verifyUserIdentity = async (
 	targetUserId: string,
@@ -327,6 +346,38 @@ const getAdminDashboardStats = async () => {
 	};
 };
 
+const deleteListingByAdmin = async (listingId: string) => {
+	const existingListing = await prisma.listing.findUnique({
+		where: { id: listingId },
+		select: {
+			id: true,
+			images: true,
+		},
+	});
+
+	if (!existingListing) {
+		throw new AppError(httpStatus.NOT_FOUND, "Listing not found");
+	}
+
+	await prisma.listing.delete({
+		where: { id: listingId },
+	});
+
+	// Clean up all listing images from Cloudinary
+	if (existingListing.images.length > 0) {
+		await Promise.allSettled(
+			existingListing.images.map((url) => {
+				const publicId = extractCloudinaryPublicId(url);
+				return publicId
+					? cloudinary.uploader.destroy(publicId)
+					: Promise.resolve();
+			}),
+		);
+	}
+
+	return null;
+};
+
 export const adminService = {
 	verifyUserIdentity,
 	updateUserStatus,
@@ -334,4 +385,5 @@ export const adminService = {
 	verifyListingStatus,
 	getAllAdminListings,
 	getAdminDashboardStats,
+	deleteListingByAdmin
 };

@@ -37,4 +37,10 @@ router.get(
 	adminController.getAdminDashboardStats,
 );
 
+router.delete(
+	"/listings/:listingId",
+	auth(Role.ADMIN),
+	adminController.deleteListingByAdmin,
+);
+
 export const adminRoutes = router;
