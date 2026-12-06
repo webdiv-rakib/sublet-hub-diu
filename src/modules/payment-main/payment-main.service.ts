@@ -43,17 +43,48 @@ const boostListing = async (
 	const selectedPlan = BOOST_PLANS[payload.plan];
 	const merchantInvoiceNumber = `INV-${Date.now()}`;
 
-	const paymentRecord = await prisma.payment.create({
-		data: {
-			landlordId,
+	// এই লিস্টিংয়ের জন্য আগে থেকে UNPAID / FAILED / CANCELLED কোনো রেকর্ড আছে কি না চেক করা
+	const existingIncompletePayment = await prisma.payment.findFirst({
+		where: {
 			listingId: listing.id,
-			amount: Number(selectedPlan.amount),
-			durationDays: selectedPlan.days,
-			merchantInvoiceNumber,
-			payerReference: landlordId,
-			status: PaymentStatus.UNPAID,
+			landlordId,
+			status: {
+				in: [
+					PaymentStatus.UNPAID,
+					PaymentStatus.FAILED,
+					PaymentStatus.CANCELLED,
+				],
+			},
 		},
+		orderBy: { createdAt: "desc" },
 	});
+
+	const paymentRecord = existingIncompletePayment
+		? await prisma.payment.update({
+			where: { id: existingIncompletePayment.id },
+			data: {
+				amount: Number(selectedPlan.amount),
+				durationDays: selectedPlan.days,
+				merchantInvoiceNumber,
+				payerReference: landlordId,
+				status: PaymentStatus.UNPAID,
+				bkashPaymentId: null,
+				bkashTrxId: null,
+				paidAt: null,
+				gatewayResponse: undefined,
+			},
+		})
+		: await prisma.payment.create({
+			data: {
+				landlordId,
+				listingId: listing.id,
+				amount: Number(selectedPlan.amount),
+				durationDays: selectedPlan.days,
+				merchantInvoiceNumber,
+				payerReference: landlordId,
+				status: PaymentStatus.UNPAID,
+			},
+		});
 
 	const bkashCreatePaymentResponse = await fetch(
 		`${config.bkash_base_url}/tokenized-checkout/payment/create`,
