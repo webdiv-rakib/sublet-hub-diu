@@ -2,12 +2,12 @@ import httpStatus from "http-status";
 import type { Request, Response } from "express";
 import { catchAsync } from "../../utils/catchAsync";
 import { sendResponse } from "../../utils/sendResponse";
-import type { IGetPublicListingsQuery } from "./listing.interface";
 import { listingService } from "./listing.service";
 
 const getAllPublicListings = catchAsync(async (req: Request, res: Response) => {
 	const result = await listingService.getAllPublicListings(
-		req.query as IGetPublicListingsQuery,
+		req.query,
+		req.user?.userId,
 	);
 
 	sendResponse(res, {
@@ -44,6 +44,7 @@ const getListingsByLandlord = catchAsync(
 		const result = await listingService.getListingsByLandlord(
 			landlordId,
 			req.query,
+			req.user?.userId,
 		);
 
 		sendResponse(res, {

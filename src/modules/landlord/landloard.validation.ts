@@ -42,6 +42,9 @@ const createListingZodSchema = z.object({
 		.refine((val) => !Number.isNaN(Date.parse(val)), {
 			message: "Invalid date format for availableFrom (use YYYY-MM-DD)",
 		}),
+	latitude: z.coerce.number().min(-90).max(90).optional(),
+	longitude: z.coerce.number().min(-180).max(180).optional(),
+	googleMapUrl: z.string().url("Invalid Google Maps URL").optional(),
 });
 
 const updateListingZodSchema = z
@@ -91,6 +94,9 @@ const updateListingZodSchema = z
 				message: "Invalid date format for availableFrom (use YYYY-MM-DD)",
 			})
 			.optional(),
+		latitude: z.coerce.number().min(-90).max(90).optional(),
+		longitude: z.coerce.number().min(-180).max(180).optional(),
+		googleMapUrl: z.string().url("Invalid Google Maps URL").optional(),
 	})
 	.refine((data) => Object.keys(data).length > 0, {
 		message: "At least one field must be provided to update the listing",

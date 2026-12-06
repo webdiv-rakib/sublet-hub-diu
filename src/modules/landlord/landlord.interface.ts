@@ -14,6 +14,9 @@ export interface ICreateListingPayload {
 	preferredGender?: Gender;
 	amenities?: string[];
 	availableFrom: string;
+	latitude?: string | number;
+	longitude?: string | number;
+	googleMapUrl?: string;
 }
 
 export interface IGetMyListingsQuery {
@@ -37,6 +40,9 @@ export interface IUpdateListingPayload {
 	preferredGender?: Gender | null;
 	amenities?: string[];
 	availableFrom?: string;
+	latitude?: string | number;
+	longitude?: string | number;
+	googleMapUrl?: string;
 }
 
 export interface IUpdateListingImagesPayload {

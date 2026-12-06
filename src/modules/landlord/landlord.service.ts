@@ -35,6 +35,40 @@ const uploadBufferToCloudinary = (
 	});
 };
 
+const parseMapLocation = (payload: {
+	latitude?: string | number | null;
+	longitude?: string | number | null;
+	googleMapUrl?: string | null;
+}) => {
+	const lat =
+		payload.latitude !== undefined &&
+			payload.latitude !== null &&
+			payload.latitude !== ""
+			? Number(payload.latitude)
+			: undefined;
+
+	const lng =
+		payload.longitude !== undefined &&
+			payload.longitude !== null &&
+			payload.longitude !== ""
+			? Number(payload.longitude)
+			: undefined;
+
+	const validLat = lat !== undefined && !Number.isNaN(lat) ? lat : undefined;
+	const validLng = lng !== undefined && !Number.isNaN(lng) ? lng : undefined;
+
+	let mapUrl = payload.googleMapUrl?.trim() || undefined;
+	if (!mapUrl && validLat !== undefined && validLng !== undefined) {
+		mapUrl = `https://www.google.com/maps?q=${validLat},${validLng}`;
+	}
+
+	return {
+		...(validLat !== undefined && { latitude: validLat }),
+		...(validLng !== undefined && { longitude: validLng }),
+		...(mapUrl !== undefined && { googleMapUrl: mapUrl }),
+	};
+};
+
 const createListing = async (
 	landlordId: string,
 	payload: ICreateListingPayload,
@@ -79,6 +113,7 @@ const createListing = async (
 	);
 
 	const imageUrls = uploadResults.map((res) => res.secure_url);
+	const mapLocationData = parseMapLocation(payload);
 
 	const newListing = await prisma.listing.create({
 		data: {
@@ -87,6 +122,7 @@ const createListing = async (
 			description: payload.description,
 			location: payload.location,
 			city: payload.city,
+			...mapLocationData,
 			rentAmount: Number(payload.rentAmount),
 			roomType: payload.roomType,
 			...(payload.preferredGender && {
@@ -268,12 +304,20 @@ const updateListing = async (
 		);
 	}
 
-	const { availableFrom, ...restPayload } = payload;
+	const { availableFrom, latitude, longitude, googleMapUrl, ...restPayload } =
+		payload;
+
+	const mapLocationData = parseMapLocation({
+		latitude,
+		longitude,
+		googleMapUrl,
+	});
 
 	const updatedListing = await prisma.listing.update({
 		where: { id: listingId },
 		data: {
 			...restPayload,
+			...mapLocationData,
 			...(availableFrom !== undefined && {
 				availableFrom: new Date(availableFrom),
 			}),

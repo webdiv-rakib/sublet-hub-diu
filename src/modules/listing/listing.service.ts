@@ -5,7 +5,45 @@ import { prisma } from "../../lib/prisma";
 import type { IGetPublicListingsQuery } from "./listing.interface";
 import { AppError } from "../../utils/AppError";
 
-const getAllPublicListings = async (query: IGetPublicListingsQuery) => {
+
+const applyMapLocationPrivacy = <
+	T extends {
+		latitude?: number | null;
+		longitude?: number | null;
+		googleMapUrl?: string | null;
+	},
+>(
+	listing: T,
+	isAuthenticated: boolean,
+) => {
+	const hasExactLocation = Boolean(
+		(listing.latitude !== null &&
+			listing.latitude !== undefined &&
+			listing.longitude !== null &&
+			listing.longitude !== undefined) ||
+		listing.googleMapUrl,
+	);
+
+	if (isAuthenticated) {
+		return {
+			...listing,
+			isMapLocationHidden: false,
+		};
+	}
+
+	return {
+		...listing,
+		latitude: null,
+		longitude: null,
+		googleMapUrl: null,
+		isMapLocationHidden: hasExactLocation,
+	};
+};
+
+const getAllPublicListings = async (
+	query: IGetPublicListingsQuery,
+	userId?: string,
+) => {
 	const {
 		searchTerm,
 		city,
@@ -119,6 +157,10 @@ const getAllPublicListings = async (query: IGetPublicListingsQuery) => {
 		}),
 	]);
 
+	const formattedListings = listings.map((item) =>
+		applyMapLocationPrivacy(item, Boolean(userId)),
+	);
+
 	return {
 		meta: {
 			page: pageNumber,
@@ -126,7 +168,7 @@ const getAllPublicListings = async (query: IGetPublicListingsQuery) => {
 			total,
 			totalPages: Math.ceil(total / limitNumber),
 		},
-		data: listings,
+		data: formattedListings,
 	};
 };
 
@@ -183,16 +225,16 @@ const getSinglePublicListing = async (listingId: string, userId?: string) => {
 		}),
 		userId
 			? prisma.savedListing.findUnique({
-					where: {
-						tenantId_listingId: {
-							tenantId: userId,
-							listingId,
-						},
+				where: {
+					tenantId_listingId: {
+						tenantId: userId,
+						listingId,
 					},
-					select: {
-						id: true,
-					},
-				})
+				},
+				select: {
+					id: true,
+				},
+			})
 			: Promise.resolve(null),
 	]);
 
@@ -207,25 +249,29 @@ const getSinglePublicListing = async (listingId: string, userId?: string) => {
 	const isAuthenticated = Boolean(userId);
 	const rawPhone = listing.landlord.profile?.phoneNumber ?? null;
 
-	return {
-		...listing,
-		isContactMasked: !isAuthenticated,
-		isSaved: Boolean(savedRecord),
-		landlord: {
-			...listing.landlord,
-			profile: listing.landlord.profile
-				? {
+	return applyMapLocationPrivacy(
+		{
+			...listing,
+			isContactMasked: !isAuthenticated,
+			isSaved: Boolean(savedRecord),
+			landlord: {
+				...listing.landlord,
+				profile: listing.landlord.profile
+					? {
 						...listing.landlord.profile,
 						phoneNumber: isAuthenticated ? rawPhone : maskPhoneNumber(rawPhone),
 					}
-				: null,
+					: null,
+			},
 		},
-	};
+		isAuthenticated,
+	);
 };
 
 const getListingsByLandlord = async (
 	landlordId: string,
 	query: { page?: string; limit?: string },
+	userId?: string,
 ) => {
 	const landlord = await prisma.user.findUnique({
 		where: { id: landlordId },
@@ -278,6 +324,10 @@ const getListingsByLandlord = async (
 		}),
 	]);
 
+	const formattedListings = listings.map((item) =>
+		applyMapLocationPrivacy(item, Boolean(userId)),
+	);
+
 	return {
 		meta: {
 			page: pageNumber,
@@ -287,7 +337,7 @@ const getListingsByLandlord = async (
 		},
 		data: {
 			landlord,
-			listings,
+			listings: formattedListings,
 		},
 	};
 };

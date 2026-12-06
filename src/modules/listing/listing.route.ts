@@ -5,7 +5,7 @@ import { optionalAuth } from "../../middlewares/auth";
 const router = Router();
 
 router.get("/", listingController.getAllPublicListings);
-router.get("/landlord/:landlordId", listingController.getListingsByLandlord);
+router.get("/landlord/:landlordId", optionalAuth, listingController.getListingsByLandlord);
 router.get(
 	"/:listingId",
 	optionalAuth,
