@@ -18,6 +18,7 @@ model User {
   listings      Listing[]      @relation("LandlordListings")
   reviews       Review[]       @relation("TenantReviews")
   savedListings SavedListing[]
+  payments      Payment[]
 
   @@index([email, role])
   @@index([googleId])

@@ -1,0 +1,15 @@
+model Payment {
+    id              String        @id @default(uuid())
+    landlordId      String
+    landlord        User          @relation(fields: [landlordId], references: [id], onDelete: Cascade)
+    listingId       String
+    listing         Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+    amount          Float
+    durationDays    Int // যেমন: 7 দিন বা 15 দিন
+    paymentID       String?       @unique // bKash থেকে পাওয়া paymentID
+    trxID           String?       @unique // পেমেন্ট সফল হলে bKash trxID
+    merchantInvoice String        @unique
+    status          PaymentStatus @default(PENDING)
+    createdAt       DateTime      @default(now())
+    updatedAt       DateTime      @updatedAt
+}

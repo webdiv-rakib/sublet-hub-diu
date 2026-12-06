@@ -34,3 +34,10 @@ enum AuthProvider {
   CREDENTIAL
   GOOGLE
 }
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+}

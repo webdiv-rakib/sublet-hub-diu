@@ -9,6 +9,9 @@ model Listing {
   longitude       Float?
   googleMapUrl    String?
   rentAmount      Float
+  isFeatured      Boolean       @default(false)
+  featuredUntil   DateTime?
+  payments        Payment[]
   roomType        RoomType
   preferredGender Gender?
   amenities       String[]
