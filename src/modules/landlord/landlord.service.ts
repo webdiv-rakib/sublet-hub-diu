@@ -11,7 +11,7 @@ import type {
 	IUpdateListingStatusPayload,
 } from "./landlord.interface";
 import { AppError } from "../../utils/AppError";
-import type { Prisma } from "../../../generated/prisma/browser";
+import { PaymentStatus, Prisma } from "../../../generated/prisma/browser";
 
 const uploadBufferToCloudinary = (
 	buffer: Buffer,
@@ -42,15 +42,15 @@ const parseMapLocation = (payload: {
 }) => {
 	const lat =
 		payload.latitude !== undefined &&
-		payload.latitude !== null &&
-		payload.latitude !== ""
+			payload.latitude !== null &&
+			payload.latitude !== ""
 			? Number(payload.latitude)
 			: undefined;
 
 	const lng =
 		payload.longitude !== undefined &&
-		payload.longitude !== null &&
-		payload.longitude !== ""
+			payload.longitude !== null &&
+			payload.longitude !== ""
 			? Number(payload.longitude)
 			: undefined;
 
@@ -554,6 +554,92 @@ const getLandlordDashboardStats = async (landlordId: string) => {
 	};
 };
 
+const getMyPayments = async (
+	landlordId: string,
+	query: Record<string, unknown>,
+) => {
+	const {
+		status,
+		listingId,
+		page = "1",
+		limit = "10",
+		sortOrder = "desc",
+	} = query;
+
+	const pageNumber = Math.max(1, Number(page) || 1);
+	const limitNumber = Math.min(100, Math.max(1, Number(limit) || 10));
+	const skip = (pageNumber - 1) * limitNumber;
+
+	const whereConditions: {
+		landlordId: string;
+		status?: PaymentStatus;
+		listingId?: string;
+	} = {
+		landlordId,
+	};
+
+	if (
+		status &&
+		Object.values(PaymentStatus).includes(status as PaymentStatus)
+	) {
+		whereConditions.status = status as PaymentStatus;
+	}
+
+	if (listingId) {
+		whereConditions.listingId = String(listingId);
+	}
+
+	const safeSortOrder = sortOrder === "asc" ? "asc" : "desc";
+
+	const [payments, total] = await Promise.all([
+		prisma.payment.findMany({
+			where: whereConditions,
+			skip,
+			take: limitNumber,
+			orderBy: {
+				createdAt: safeSortOrder,
+			},
+			select: {
+				id: true,
+				status: true,
+				amount: true,
+				currency: true,
+				paymentGateway: true,
+				merchantInvoiceNumber: true,
+				bkashPaymentId: true,
+				bkashTrxId: true,
+				durationDays: true,
+				paidAt: true,
+				createdAt: true,
+				updatedAt: true,
+				listing: {
+					select: {
+						id: true,
+						title: true,
+						city: true,
+						location: true,
+						isFeatured: true,
+						featuredUntil: true,
+					},
+				},
+			},
+		}),
+		prisma.payment.count({
+			where: whereConditions,
+		}),
+	]);
+
+	return {
+		meta: {
+			page: pageNumber,
+			limit: limitNumber,
+			total,
+			totalPages: Math.ceil(total / limitNumber),
+		},
+		data: payments,
+	};
+};
+
 export const landlordService = {
 	createListing,
 	getMyListings,
@@ -563,4 +649,5 @@ export const landlordService = {
 	updateListingStatus,
 	deleteListing,
 	getLandlordDashboardStats,
+	getMyPayments
 };

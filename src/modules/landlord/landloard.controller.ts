@@ -1,5 +1,5 @@
 import httpStatus from "http-status";
-import type { Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import { catchAsync } from "../../utils/catchAsync";
 import { sendResponse } from "../../utils/sendResponse";
 import { landlordService } from "./landlord.service";
@@ -193,6 +193,21 @@ const getLandlordDashboardStats = catchAsync(
 	},
 );
 
+const getMyPayments = catchAsync(
+	async (req: Request, res: Response, next: NextFunction) => {
+		const landlordId = req.user!.userId;
+		const result = await landlordService.getMyPayments(landlordId, req.query);
+
+		sendResponse(res, {
+			statusCode: httpStatus.OK,
+			success: true,
+			message: "Landlord payment history fetched successfully",
+			meta: result.meta,
+			data: result.data,
+		});
+	},
+);
+
 export const landlordController = {
 	createListing,
 	getMyListings,
@@ -202,4 +217,5 @@ export const landlordController = {
 	updateListingStatus,
 	deleteListing,
 	getLandlordDashboardStats,
+	getMyPayments
 };

@@ -56,4 +56,10 @@ router.get(
 	landlordController.getLandlordDashboardStats,
 );
 
+router.get(
+	"/payments",
+	auth(Role.LANDLORD),
+	landlordController.getMyPayments,
+);
+
 export const landlordRoutes = router;
