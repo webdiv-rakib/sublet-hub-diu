@@ -49,8 +49,9 @@ const boostListing = async (
 			listingId: listing.id,
 			amount: Number(selectedPlan.amount),
 			durationDays: selectedPlan.days,
-			merchantInvoice: merchantInvoiceNumber,
-			status: PaymentStatus.PENDING,
+			merchantInvoiceNumber,
+			payerReference: landlordId,
+			status: PaymentStatus.UNPAID,
 		},
 	});
 
@@ -82,7 +83,10 @@ const boostListing = async (
 	if (bkashCreatePaymentResult?.paymentId) {
 		await prisma.payment.update({
 			where: { id: paymentRecord.id },
-			data: { paymentID: bkashCreatePaymentResult.paymentId },
+			data: {
+				bkashPaymentId: bkashCreatePaymentResult.paymentId,
+				gatewayResponse: bkashCreatePaymentResult,
+			},
 		});
 	}
 
@@ -100,7 +104,7 @@ const boostListingCallback = async (query: Record<string, any>) => {
 	}
 
 	const paymentRecord = await prisma.payment.findUnique({
-		where: { paymentID: paymentId },
+		where: { bkashPaymentId: paymentId },
 		include: { listing: true },
 	});
 
@@ -151,8 +155,8 @@ const boostListingCallback = async (query: Record<string, any>) => {
 		const now = new Date();
 		const baseDate =
 			paymentRecord.listing.isFeatured &&
-			paymentRecord.listing.featuredUntil &&
-			paymentRecord.listing.featuredUntil > now
+				paymentRecord.listing.featuredUntil &&
+				paymentRecord.listing.featuredUntil > now
 				? paymentRecord.listing.featuredUntil
 				: now;
 
@@ -164,8 +168,13 @@ const boostListingCallback = async (query: Record<string, any>) => {
 			prisma.payment.update({
 				where: { id: paymentRecord.id },
 				data: {
-					status: PaymentStatus.COMPLETED,
-					trxID: executedPaymentResult.trxID || executedPaymentResult.trxId,
+					status: PaymentStatus.PAID,
+					bkashTrxId:
+						executedPaymentResult.trxID || executedPaymentResult.trxId,
+					paidAt:
+						executedPaymentResult.paymentExecuteTime ||
+						new Date().toISOString(),
+					gatewayResponse: executedPaymentResult,
 				},
 			}),
 			prisma.listing.update({
