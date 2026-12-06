@@ -256,7 +256,7 @@ app.use("/api/v1/listings", listingRoutes);
 app.use("/api/v1/reviews", reviewRoutes);
 app.use("/api/v1/wishlists", wishlistRoutes);
 app.use("/api/v1/payments", paymentRoutes);
-app.use("/api/v1/appointment", appointmentRoutes);
+// app.use("/api/v1/appointment", appointmentRoutes);
 
 // app.get("/test", async (req: Request, res: Response, next: NextFunction) => {
 // 	try {

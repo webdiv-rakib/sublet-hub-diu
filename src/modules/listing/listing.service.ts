@@ -20,7 +20,7 @@ const applyMapLocationPrivacy = <
 			listing.latitude !== undefined &&
 			listing.longitude !== null &&
 			listing.longitude !== undefined) ||
-			listing.googleMapUrl,
+		listing.googleMapUrl,
 	);
 
 	if (isAuthenticated) {
@@ -43,6 +43,20 @@ const getAllPublicListings = async (
 	query: IGetPublicListingsQuery,
 	userId?: string,
 ) => {
+	// মেয়াদ শেষ হওয়া featured লিস্টিংগুলো রিসেট করা
+	await prisma.listing.updateMany({
+		where: {
+			isFeatured: true,
+			featuredUntil: {
+				lt: new Date(),
+			},
+		},
+		data: {
+			isFeatured: false,
+			featuredUntil: null,
+		},
+	});
+
 	const {
 		searchTerm,
 		city,
@@ -128,9 +142,10 @@ const getAllPublicListings = async (
 			where: whereConditions,
 			skip,
 			take: limitNumber,
-			orderBy: {
-				[safeSortBy]: safeSortOrder,
-			},
+			orderBy: [
+				{ isFeatured: "desc" },
+				{ [safeSortBy]: safeSortOrder },
+			],
 			include: {
 				landlord: {
 					select: {
@@ -224,16 +239,16 @@ const getSinglePublicListing = async (listingId: string, userId?: string) => {
 		}),
 		userId
 			? prisma.savedListing.findUnique({
-					where: {
-						tenantId_listingId: {
-							tenantId: userId,
-							listingId,
-						},
+				where: {
+					tenantId_listingId: {
+						tenantId: userId,
+						listingId,
 					},
-					select: {
-						id: true,
-					},
-				})
+				},
+				select: {
+					id: true,
+				},
+			})
 			: Promise.resolve(null),
 	]);
 
@@ -257,11 +272,11 @@ const getSinglePublicListing = async (listingId: string, userId?: string) => {
 				...listing.landlord,
 				profile: listing.landlord.profile
 					? {
-							...listing.landlord.profile,
-							phoneNumber: isAuthenticated
-								? rawPhone
-								: maskPhoneNumber(rawPhone),
-						}
+						...listing.landlord.profile,
+						phoneNumber: isAuthenticated
+							? rawPhone
+							: maskPhoneNumber(rawPhone),
+					}
 					: null,
 			},
 		},
