@@ -17,6 +17,9 @@ import { landlordRoutes } from "./modules/landlord/landlord.route";
 import { listingRoutes } from "./modules/listing/listing.route";
 import { reviewRoutes } from "./modules/review/review.route";
 import { wishlistRoutes } from "./modules/wishlist/wishlist.route";
+import { getBkashIdToken } from "./lib/bkash";
+import { appointmentRoutes} from "./modules/payment/payment.route";
+import { paymentRoutes } from "./modules/payment-main/payment-main.route";
 
 const app: Application = express();
 
@@ -252,6 +255,8 @@ app.use("/api/v1/landlord", landlordRoutes);
 app.use("/api/v1/listings", listingRoutes);
 app.use("/api/v1/reviews", reviewRoutes);
 app.use("/api/v1/wishlists", wishlistRoutes);
+app.use("/api/v1/payments", paymentRoutes);
+app.use('/api/v1/appointment', appointmentRoutes);
 
 // app.get("/test", async (req: Request, res: Response, next: NextFunction) => {
 // 	try {
@@ -272,6 +277,21 @@ app.use("/api/v1/wishlists", wishlistRoutes);
 // 		next(error);
 // 	}
 // });
+
+app.get("/test", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const grandIdTokenResult = await getBkashIdToken();
+    console.log(grandIdTokenResult);
+    res.status(httpStatus.OK).json({
+      success: true,
+      message: "Welcome to Healthcare Management System",
+      data: null,
+    });
+  } catch (error) {
+    console.log(error);
+    next(error);
+  }
+});
 
 app.use(globalErrorHandler);
 app.use(notFound);

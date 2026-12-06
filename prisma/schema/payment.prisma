@@ -1,15 +1,26 @@
 model Payment {
-    id              String        @id @default(uuid())
-    landlordId      String
-    landlord        User          @relation(fields: [landlordId], references: [id], onDelete: Cascade)
-    listingId       String
-    listing         Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
-    amount          Float
-    durationDays    Int // যেমন: 7 দিন বা 15 দিন
-    paymentID       String?       @unique // bKash থেকে পাওয়া paymentID
-    trxID           String?       @unique // পেমেন্ট সফল হলে bKash trxID
-    merchantInvoice String        @unique
-    status          PaymentStatus @default(PENDING)
-    createdAt       DateTime      @default(now())
-    updatedAt       DateTime      @updatedAt
+  id                    String        @id @default(uuid())
+  status                PaymentStatus @default(UNPAID)
+  amount                Decimal       @db.Decimal(10, 2)
+  currency              String        @default("BDT")
+  paymentGateway        String        @default("bkash")
+  merchantInvoiceNumber String        @unique
+  bkashPaymentId        String?       @unique
+  bkashTrxId            String?
+  payerReference        String? // landlord email / mobile number
+  paidAt                String?
+  gatewayResponse       Json?
+  refundTrxId           String?
+  refundAmount          Decimal?      @db.Decimal(10, 2)
+  refundReason          String?
+  refundedAt            String?
+  durationDays          Int // যেমন: 7, 15, 30 দিন
+  landlordId            String
+  landlord              User          @relation(fields: [landlordId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  listingId             String
+  listing               Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  @@map("payments")
 }
