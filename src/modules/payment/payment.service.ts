@@ -1,4 +1,4 @@
-import { getBkashIdToken} from "./../../lib/bkash";
+import { getBkashIdToken } from "./../../lib/bkash";
 import config from "../../config";
 
 const bookAppointment = async () => {
@@ -95,5 +95,5 @@ const bookAppointmentCallback = async (query: Record<string, any>) => {
 
 export const appointmentService = {
 	bookAppointment,
-    bookAppointmentCallback
+	bookAppointmentCallback,
 };

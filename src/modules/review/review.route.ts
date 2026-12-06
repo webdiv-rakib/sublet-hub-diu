@@ -29,10 +29,6 @@ router.delete(
 	reviewController.deleteReview,
 );
 
-router.get(
-	"/my-reviews",
-	auth(Role.TENANT),
-	reviewController.getMyReviews,
-);
+router.get("/my-reviews", auth(Role.TENANT), reviewController.getMyReviews);
 
 export const reviewRoutes = router;

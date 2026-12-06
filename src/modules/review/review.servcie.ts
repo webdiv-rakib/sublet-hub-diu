@@ -273,5 +273,5 @@ export const reviewService = {
 	getReviewsByListing,
 	updateReview,
 	deleteReview,
-	getMyReviews
+	getMyReviews,
 };

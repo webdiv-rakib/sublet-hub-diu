@@ -1,10 +1,8 @@
 import httpStatus from "http-status";
-import { NextFunction, Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import { catchAsync } from "../../utils/catchAsync";
 import { paymentService } from "./payment-main.service";
 import { sendResponse } from "../../utils/sendResponse";
-
-
 
 const boostListing = catchAsync(
 	async (req: Request, res: Response, next: NextFunction) => {

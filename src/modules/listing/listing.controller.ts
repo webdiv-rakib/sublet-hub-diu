@@ -60,5 +60,5 @@ const getListingsByLandlord = catchAsync(
 export const listingController = {
 	getAllPublicListings,
 	getSinglePublicListing,
-	getListingsByLandlord
+	getListingsByLandlord,
 };

@@ -243,5 +243,5 @@ export const userService = {
 	uploadProfileImage,
 	deleteProfileImage,
 	updateMyProfile,
-	getMyProfile
+	getMyProfile,
 };

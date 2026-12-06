@@ -62,5 +62,5 @@ export const userController = {
 	uploadProfileImage,
 	deleteProfileImage,
 	updateMyProfile,
-	getMyProfile
+	getMyProfile,
 };

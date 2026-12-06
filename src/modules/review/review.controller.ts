@@ -87,5 +87,5 @@ export const reviewController = {
 	getReviewsByListing,
 	updateReview,
 	deleteReview,
-	getMyReviews
+	getMyReviews,
 };

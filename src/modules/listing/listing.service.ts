@@ -5,7 +5,6 @@ import { prisma } from "../../lib/prisma";
 import type { IGetPublicListingsQuery } from "./listing.interface";
 import { AppError } from "../../utils/AppError";
 
-
 const applyMapLocationPrivacy = <
 	T extends {
 		latitude?: number | null;
@@ -21,7 +20,7 @@ const applyMapLocationPrivacy = <
 			listing.latitude !== undefined &&
 			listing.longitude !== null &&
 			listing.longitude !== undefined) ||
-		listing.googleMapUrl,
+			listing.googleMapUrl,
 	);
 
 	if (isAuthenticated) {
@@ -225,16 +224,16 @@ const getSinglePublicListing = async (listingId: string, userId?: string) => {
 		}),
 		userId
 			? prisma.savedListing.findUnique({
-				where: {
-					tenantId_listingId: {
-						tenantId: userId,
-						listingId,
+					where: {
+						tenantId_listingId: {
+							tenantId: userId,
+							listingId,
+						},
 					},
-				},
-				select: {
-					id: true,
-				},
-			})
+					select: {
+						id: true,
+					},
+				})
 			: Promise.resolve(null),
 	]);
 
@@ -258,9 +257,11 @@ const getSinglePublicListing = async (listingId: string, userId?: string) => {
 				...listing.landlord,
 				profile: listing.landlord.profile
 					? {
-						...listing.landlord.profile,
-						phoneNumber: isAuthenticated ? rawPhone : maskPhoneNumber(rawPhone),
-					}
+							...listing.landlord.profile,
+							phoneNumber: isAuthenticated
+								? rawPhone
+								: maskPhoneNumber(rawPhone),
+						}
 					: null,
 			},
 		},
@@ -345,5 +346,5 @@ const getListingsByLandlord = async (
 export const listingService = {
 	getAllPublicListings,
 	getSinglePublicListing,
-	getListingsByLandlord
+	getListingsByLandlord,
 };

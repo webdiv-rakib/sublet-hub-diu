@@ -385,5 +385,5 @@ export const adminService = {
 	verifyListingStatus,
 	getAllAdminListings,
 	getAdminDashboardStats,
-	deleteListingByAdmin
+	deleteListingByAdmin,
 };

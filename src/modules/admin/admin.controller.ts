@@ -88,19 +88,17 @@ const getAdminDashboardStats = catchAsync(
 	},
 );
 
-const deleteListingByAdmin = catchAsync(
-	async (req: Request, res: Response) => {
-		const listingId = req.params.listingId as string;
-		await adminService.deleteListingByAdmin(listingId);
+const deleteListingByAdmin = catchAsync(async (req: Request, res: Response) => {
+	const listingId = req.params.listingId as string;
+	await adminService.deleteListingByAdmin(listingId);
 
-		sendResponse(res, {
-			statusCode: httpStatus.OK,
-			success: true,
-			message: "Listing deleted permanently by admin",
-			data: null,
-		});
-	},
-);
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: "Listing deleted permanently by admin",
+		data: null,
+	});
+});
 
 export const adminController = {
 	verifyUserIdentity,
@@ -109,5 +107,5 @@ export const adminController = {
 	verifyListingStatus,
 	getAllAdminListings,
 	getAdminDashboardStats,
-	deleteListingByAdmin
+	deleteListingByAdmin,
 };

@@ -42,15 +42,15 @@ const parseMapLocation = (payload: {
 }) => {
 	const lat =
 		payload.latitude !== undefined &&
-			payload.latitude !== null &&
-			payload.latitude !== ""
+		payload.latitude !== null &&
+		payload.latitude !== ""
 			? Number(payload.latitude)
 			: undefined;
 
 	const lng =
 		payload.longitude !== undefined &&
-			payload.longitude !== null &&
-			payload.longitude !== ""
+		payload.longitude !== null &&
+		payload.longitude !== ""
 			? Number(payload.longitude)
 			: undefined;
 

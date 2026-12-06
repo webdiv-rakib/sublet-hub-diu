@@ -1,10 +1,10 @@
 import httpStatus from "http-status";
 import cookieParser from "cookie-parser";
 import express, {
-  type NextFunction,
-  type Application,
-  type Request,
-  type Response,
+	type NextFunction,
+	type Application,
+	type Request,
+	type Response,
 } from "express";
 import cors from "cors";
 import config from "./config";
@@ -18,7 +18,7 @@ import { listingRoutes } from "./modules/listing/listing.route";
 import { reviewRoutes } from "./modules/review/review.route";
 import { wishlistRoutes } from "./modules/wishlist/wishlist.route";
 import { getBkashIdToken } from "./lib/bkash";
-import { appointmentRoutes} from "./modules/payment/payment.route";
+import { appointmentRoutes } from "./modules/payment/payment.route";
 import { paymentRoutes } from "./modules/payment-main/payment-main.route";
 
 const app: Application = express();
@@ -28,14 +28,14 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(
-  cors({
-    origin: config.frontend_url,
-    credentials: true,
-  }),
+	cors({
+		origin: config.frontend_url,
+		credentials: true,
+	}),
 );
 
 app.get("/", (_req: Request, res: Response) => {
-  const htmlContent = `
+	const htmlContent = `
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -245,7 +245,7 @@ app.get("/", (_req: Request, res: Response) => {
 </html>
 `;
 
-  res.status(200).type("html").send(htmlContent);
+	res.status(200).type("html").send(htmlContent);
 });
 
 app.use("/api/v1/auth", authRoutes);
@@ -256,7 +256,7 @@ app.use("/api/v1/listings", listingRoutes);
 app.use("/api/v1/reviews", reviewRoutes);
 app.use("/api/v1/wishlists", wishlistRoutes);
 app.use("/api/v1/payments", paymentRoutes);
-app.use('/api/v1/appointment', appointmentRoutes);
+app.use("/api/v1/appointment", appointmentRoutes);
 
 // app.get("/test", async (req: Request, res: Response, next: NextFunction) => {
 // 	try {
@@ -279,18 +279,18 @@ app.use('/api/v1/appointment', appointmentRoutes);
 // });
 
 app.get("/test", async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const grandIdTokenResult = await getBkashIdToken();
-    console.log(grandIdTokenResult);
-    res.status(httpStatus.OK).json({
-      success: true,
-      message: "Welcome to Healthcare Management System",
-      data: null,
-    });
-  } catch (error) {
-    console.log(error);
-    next(error);
-  }
+	try {
+		const grandIdTokenResult = await getBkashIdToken();
+		console.log(grandIdTokenResult);
+		res.status(httpStatus.OK).json({
+			success: true,
+			message: "Welcome to Healthcare Management System",
+			data: null,
+		});
+	} catch (error) {
+		console.log(error);
+		next(error);
+	}
 });
 
 app.use(globalErrorHandler);
