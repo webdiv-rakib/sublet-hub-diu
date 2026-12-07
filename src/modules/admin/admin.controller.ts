@@ -1,5 +1,5 @@
 import httpStatus from "http-status";
-import type { Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import { catchAsync } from "../../utils/catchAsync";
 import { sendResponse } from "../../utils/sendResponse";
 import { adminService } from "./admin.service";
@@ -100,6 +100,19 @@ const deleteListingByAdmin = catchAsync(async (req: Request, res: Response) => {
 	});
 });
 
+const getAllPayments = catchAsync(
+	async (req: Request, res: Response, next: NextFunction) => {
+		const result = await adminService.getAllPayments(req.query);
+
+		sendResponse(res, {
+			statusCode: httpStatus.OK,
+			success: true,
+			message: "All payments fetched successfully",
+			data: result,
+		});
+	},
+);
+
 export const adminController = {
 	verifyUserIdentity,
 	getAllUsers,
@@ -108,4 +121,5 @@ export const adminController = {
 	getAllAdminListings,
 	getAdminDashboardStats,
 	deleteListingByAdmin,
+	getAllPayments
 };

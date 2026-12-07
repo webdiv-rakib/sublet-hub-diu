@@ -7,7 +7,7 @@ import type {
 	IVerifyUserIdentityPayload,
 } from "./admin.interface";
 import { AppError } from "../../utils/AppError";
-import type { ListingStatus, Prisma } from "../../../generated/prisma/browser";
+import { PaymentStatus, type ListingStatus, type Prisma } from "../../../generated/prisma/browser";
 import { cloudinary } from "../../lib/cloudinary";
 
 const extractCloudinaryPublicId = (imageUrl: string): string | null => {
@@ -299,19 +299,46 @@ const getAllAdminListings = async (query: {
 };
 
 const getAdminDashboardStats = async () => {
-	const [usersByRole, listingsByStatus, totalReviews, totalSavedListings] =
-		await Promise.all([
-			prisma.user.groupBy({
-				by: ["role"],
-				_count: { id: true },
-			}),
-			prisma.listing.groupBy({
-				by: ["status"],
-				_count: { id: true },
-			}),
-			prisma.review.count(),
-			prisma.savedListing.count(),
-		]);
+	const [
+		usersByRole,
+		listingsByStatus,
+		activeFeaturedListings,
+		paymentsByStatus,
+		paidRevenueAggregate,
+		totalReviews,
+		totalSavedListings,
+	] = await Promise.all([
+		prisma.user.groupBy({
+			by: ["role"],
+			_count: { id: true },
+		}),
+		prisma.listing.groupBy({
+			by: ["status"],
+			_count: { id: true },
+		}),
+		prisma.listing.count({
+			where: {
+				isFeatured: true,
+				featuredUntil: {
+					gt: new Date(),
+				},
+			},
+		}),
+		prisma.payment.groupBy({
+			by: ["status"],
+			_count: { id: true },
+		}),
+		prisma.payment.aggregate({
+			where: {
+				status: PaymentStatus.PAID,
+			},
+			_sum: {
+				amount: true,
+			},
+		}),
+		prisma.review.count(),
+		prisma.savedListing.count(),
+	]);
 
 	const users = {
 		total: 0,
@@ -331,6 +358,7 @@ const getAdminDashboardStats = async () => {
 		OCCUPIED: 0,
 		PENDING_VERIFICATION: 0,
 		BLOCKED: 0,
+		activeFeatured: activeFeaturedListings,
 	};
 
 	for (const item of listingsByStatus) {
@@ -338,9 +366,25 @@ const getAdminDashboardStats = async () => {
 		listings.total += item._count.id;
 	}
 
+	const payments = {
+		totalTransactions: 0,
+		PAID: 0,
+		UNPAID: 0,
+		FAILED: 0,
+		CANCELLED: 0,
+		REFUNDED: 0,
+		totalPaidRevenue: Number(paidRevenueAggregate._sum.amount || 0),
+	};
+
+	for (const item of paymentsByStatus) {
+		payments[item.status] = item._count.id;
+		payments.totalTransactions += item._count.id;
+	}
+
 	return {
 		users,
 		listings,
+		payments,
 		totalReviews,
 		totalSavedListings,
 	};
@@ -378,6 +422,149 @@ const deleteListingByAdmin = async (listingId: string) => {
 	return null;
 };
 
+const getAllPayments = async (query: Record<string, unknown>) => {
+	const {
+		searchTerm,
+		status,
+		page = "1",
+		limit = "10",
+		sortOrder = "desc",
+	} = query;
+
+	const pageNumber = Math.max(1, Number(page) || 1);
+	const limitNumber = Math.min(100, Math.max(1, Number(limit) || 10));
+	const skip = (pageNumber - 1) * limitNumber;
+
+	const andConditions: Prisma.PaymentWhereInput[] = [];
+
+	if (
+		status &&
+		Object.values(PaymentStatus).includes(status as PaymentStatus)
+	) {
+		andConditions.push({
+			status: status as PaymentStatus,
+		});
+	}
+
+	if (searchTerm) {
+		const term = String(searchTerm);
+		andConditions.push({
+			OR: [
+				{
+					merchantInvoiceNumber: {
+						contains: term,
+						mode: "insensitive",
+					},
+				},
+				{
+					bkashTrxId: {
+						contains: term,
+						mode: "insensitive",
+					},
+				},
+				{
+					bkashPaymentId: {
+						contains: term,
+						mode: "insensitive",
+					},
+				},
+				{
+					listing: {
+						title: {
+							contains: term,
+							mode: "insensitive",
+						},
+					},
+				},
+				{
+					landlord: {
+						OR: [
+							{ name: { contains: term, mode: "insensitive" } },
+							{ email: { contains: term, mode: "insensitive" } },
+						],
+					},
+				},
+			],
+		});
+	}
+
+	const whereConditions: Prisma.PaymentWhereInput =
+		andConditions.length > 0 ? { AND: andConditions } : {};
+
+	const safeSortOrder = sortOrder === "asc" ? "asc" : "desc";
+
+	const [payments, total, paidRevenueAggregate] = await Promise.all([
+		prisma.payment.findMany({
+			where: whereConditions,
+			skip,
+			take: limitNumber,
+			orderBy: {
+				createdAt: safeSortOrder,
+			},
+			select: {
+				id: true,
+				status: true,
+				amount: true,
+				currency: true,
+				paymentGateway: true,
+				merchantInvoiceNumber: true,
+				bkashPaymentId: true,
+				bkashTrxId: true,
+				durationDays: true,
+				paidAt: true,
+				createdAt: true,
+				updatedAt: true,
+				landlord: {
+					select: {
+						id: true,
+						name: true,
+						email: true,
+						avatar: true,
+					},
+				},
+				listing: {
+					select: {
+						id: true,
+						title: true,
+						city: true,
+						location: true,
+						isFeatured: true,
+						featuredUntil: true,
+					},
+				},
+			},
+		}),
+		prisma.payment.count({
+			where: whereConditions,
+		}),
+		prisma.payment.aggregate({
+			where: {
+				status: PaymentStatus.PAID,
+			},
+			_sum: {
+				amount: true,
+			},
+			_count: {
+				id: true,
+			},
+		}),
+	]);
+
+	return {
+		meta: {
+			page: pageNumber,
+			limit: limitNumber,
+			total,
+			totalPages: Math.ceil(total / limitNumber),
+		},
+		summary: {
+			totalPaidRevenue: Number(paidRevenueAggregate._sum.amount || 0),
+			totalPaidCount: paidRevenueAggregate._count.id,
+		},
+		data: payments,
+	};
+};
+
 export const adminService = {
 	verifyUserIdentity,
 	updateUserStatus,
@@ -386,4 +573,5 @@ export const adminService = {
 	getAllAdminListings,
 	getAdminDashboardStats,
 	deleteListingByAdmin,
+	getAllPayments
 };
