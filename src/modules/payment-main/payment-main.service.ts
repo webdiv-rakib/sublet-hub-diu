@@ -197,8 +197,8 @@ const boostListingCallback = async (query: Record<string, any>) => {
 		const now = new Date();
 		const baseDate =
 			paymentRecord.listing.isFeatured &&
-			paymentRecord.listing.featuredUntil &&
-			paymentRecord.listing.featuredUntil > now
+				paymentRecord.listing.featuredUntil &&
+				paymentRecord.listing.featuredUntil > now
 				? paymentRecord.listing.featuredUntil
 				: now;
 
