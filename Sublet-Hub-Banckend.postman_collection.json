@@ -17,7 +17,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"name\": \"KrrYzzP\",\r\n    \"email\": \"krryzzpgaming@gmail.com\",\r\n    \"password\": \"Password@123\",\r\n    \"role\": \"TENANT\",\r\n    \"phoneNumber\": \"+8801773034623\",\r\n    \"gender\": \"MALE\",\r\n    \"occupation\": \"Student\"\r\n}",
+              "raw": "{\r\n    \"name\": \"KrrYzzP\",\r\n    \"email\": \"krryzzpgaming@gmail.com\",\r\n    \"password\": \"Password@123\",\r\n    \"role\": \"LANDLORD\",\r\n    \"phoneNumber\": \"+8801794181719\",\r\n    \"gender\": \"MALE\",\r\n    \"occupation\": \"Businessman\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -48,7 +48,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"email\": \"253-15-008@diu.edu.bd\",\r\n    \"password\": \"Password@123\"\r\n}",
+              "raw": "{\r\n    \"email\": \"krryzzpgaming@gmail.com\",\r\n    \"password\": \"Password@123\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -327,7 +327,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"email\":\"krryzzpgaming@gmail.com\",\r\n    \"otp\":\"712226\"\r\n}",
+              "raw": "{\r\n    \"email\":\"krryzzpgaming@gmail.com\",\r\n    \"otp\":\"751795\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -516,6 +516,37 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Update my profile Copy",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "// {\r\n//     \"name\": \"Abu Nayim Mohammad Rakib\",\r\n//     \"phoneNumber\": \"01700000000\",\r\n//     \"occupation\": \"Software Engineer\",\r\n//     \"address\": \"Ashulia, Dhaka\"\r\n// }\r\n\r\n{\r\n    \"nidOrPassportNumber\":\"4218591438\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/user/my-profile",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "user",
+                "my-profile"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -589,7 +620,7 @@
           "response": []
         },
         {
-          "name": "Identity Verification Copy",
+          "name": "Get All Users",
           "request": {
             "method": "GET",
             "header": [],
@@ -620,6 +651,37 @@
           "response": []
         },
         {
+          "name": "Get All Listings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"isIdentityVerified\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/admin/listings",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "listings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Update listing status",
           "request": {
             "method": "PATCH",
@@ -634,7 +696,7 @@
               }
             },
             "url": {
-              "raw": "http://localhost:5000/api/v1/admin/listings/dba1f91c-247b-4674-9eac-490a5707c6a7/verify",
+              "raw": "http://localhost:5000/api/v1/admin/listings/ff9db374-d176-403b-b214-7c8bb7babf94/verify",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -645,8 +707,102 @@
                 "v1",
                 "admin",
                 "listings",
-                "dba1f91c-247b-4674-9eac-490a5707c6a7",
+                "ff9db374-d176-403b-b214-7c8bb7babf94",
                 "verify"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Listing",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"status\": \"AVAILABLE\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/admin/listings/66b031f4-ee1b-4f30-a0b7-bdad1dd92b13",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "listings",
+                "66b031f4-ee1b-4f30-a0b7-bdad1dd92b13"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Payments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"status\": \"AVAILABLE\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/admin/payments",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "payments"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"status\": \"AVAILABLE\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/admin/dashboard-stats",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "dashboard-stats"
               ]
             }
           },
@@ -669,12 +825,12 @@
                   "key": "images",
                   "type": "file",
                   "src": [
-                    "/C:/Users/ANM.Rakib/Pictures/Screenshots/Screenshot 2026-11-29 164546.png"
+                    "/C:/Users/ANM.Rakib/Pictures/Screenshots/Screenshot 2026-12-06 050857.png"
                   ]
                 },
                 {
                   "key": "data",
-                  "value": "{\n  \"title\": \"Sunny Single Room near DIU Campus\",\n  \"description\": \"Clean, airy single room with attached balcony, 24/7 water, high-speed WiFi, and peaceful study environment.\",\n  \"location\": \"Dattapara, Ashulia\",\n  \"city\": \"Dhaka\",\n  \"rentAmount\": 6500,\n  \"depositAmount\": 6500,\n  \"roomType\": \"SINGLE_ROOM\",\n  \"preferredGender\": \"MALE\",\n  \"amenities\": [\"WiFi\", \"Attached Bath\", \"Balcony\", \"Generator\"],\n  \"availableFrom\": \"2026-12-15\"\n}",
+                  "value": "{\n  \"title\": \"Bright Furnished Single Seat in 3BHK Apartment near Bashundhara Gate\",\n  \"description\": \"Clean and well-ventilated single seat available in a quiet 3-bedroom apartment on the 5th floor with lift and generator backup. Ideal for a university student or young professional. High-speed Wi-Fi, filtered drinking water, and meal system available.\",\n  \"rentAmount\": 6500,\n  \"advanceAmount\": 6500,\n  \"utilityBillsIncluded\": false,\n  \"roomType\": \"SINGLE_ROOM\",\n  \"preferredGender\": \"MALE\",\n  \"availableFrom\": \"2026-12-15T00:00:00.000Z\",\n  \"city\": \"Dhaka\",\n  \"location\": \"Block C, Bashundhara R/A\",\n  \"address\": \"House 42, Road 7, Block C, Bashundhara Residential Area, Dhaka 1229\",\n  \"latitude\": 23.8135,\n  \"longitude\": 90.4242,\n  \"googleMapUrl\": \"https://maps.google.com/?q=23.8135,90.4242\",\n  \"amenities\": [\n    \"Wi-Fi\",\n    \"Lift\",\n    \"Generator Backup\",\n    \"24/7 Security\",\n    \"Attached Balcony\",\n    \"Filtered Water\"\n  ],\n  \"houseRules\": [\n    \"No smoking inside the room\",\n    \"Guests allowed until 9 PM\",\n    \"Maintain cleanliness in shared spaces\"\n  ]\n}",
                   "type": "text"
                 }
               ]
@@ -764,7 +920,7 @@
               ]
             },
             "url": {
-              "raw": "http://localhost:5000/api/v1/landlord/listings/dba1f91c-247b-4674-9eac-490a5707c6a7",
+              "raw": "http://localhost:5000/api/v1/landlord/listings/249b57bc-49f6-4ee9-a396-f1bbea6acc8f",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -775,7 +931,7 @@
                 "v1",
                 "landlord",
                 "listings",
-                "dba1f91c-247b-4674-9eac-490a5707c6a7"
+                "249b57bc-49f6-4ee9-a396-f1bbea6acc8f"
               ]
             }
           },
@@ -788,7 +944,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"rentAmount\": 7000,\r\n    \"amenities\": [\r\n        \"WiFi\",\r\n        \"Attached Bath\",\r\n        \"Balcony\",\r\n        \"Generator\",\r\n        \"Fridge\"\r\n    ]\r\n}",
+              "raw": "{\r\n    \"latitude\": 23.8769,\r\n    \"longitude\": 90.3201\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -796,7 +952,7 @@
               }
             },
             "url": {
-              "raw": "http://localhost:5000/api/v1/landlord/listings/dba1f91c-247b-4674-9eac-490a5707c6a7",
+              "raw": "http://localhost:5000/api/v1/landlord/listings/249b57bc-49f6-4ee9-a396-f1bbea6acc8f",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -807,7 +963,7 @@
                 "v1",
                 "landlord",
                 "listings",
-                "dba1f91c-247b-4674-9eac-490a5707c6a7"
+                "249b57bc-49f6-4ee9-a396-f1bbea6acc8f"
               ]
             }
           },
@@ -871,7 +1027,7 @@
               }
             },
             "url": {
-              "raw": "http://localhost:5000/api/v1/landlord/listings/dba1f91c-247b-4674-9eac-490a5707c6a7/status",
+              "raw": "http://localhost:5000/api/v1/landlord/listings/66b031f4-ee1b-4f30-a0b7-bdad1dd92b13/status",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -882,8 +1038,494 @@
                 "v1",
                 "landlord",
                 "listings",
-                "dba1f91c-247b-4674-9eac-490a5707c6a7",
+                "66b031f4-ee1b-4f30-a0b7-bdad1dd92b13",
                 "status"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Listing",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"status\": \"OCCUPIED\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/landlord/listings/dba1f91c-247b-4674-9eac-490a5707c6a7",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "landlord",
+                "listings",
+                "dba1f91c-247b-4674-9eac-490a5707c6a7"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Landloard dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"status\": \"APPROVED\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/landlord/dashboard-stats",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "landlord",
+                "dashboard-stats"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Landloard dashboard Copy",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"status\": \"APPROVED\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/landlord/payments",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "landlord",
+                "payments"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Listings",
+      "item": [
+        {
+          "name": "Get All listings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\": \"superadmin@gmail.com\",\r\n    \"password\": \"Super@admin12345\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/listings",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "listings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Single List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\": \"superadmin@gmail.com\",\r\n    \"password\": \"Super@admin12345\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/listings/ff9db374-d176-403b-b214-7c8bb7babf94",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "listings",
+                "ff9db374-d176-403b-b214-7c8bb7babf94"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Listing By Landlord ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\": \"superadmin@gmail.com\",\r\n    \"password\": \"Super@admin12345\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/listings/landlord/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "listings",
+                "landlord",
+                ""
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Reviews",
+      "item": [
+        {
+          "name": "Create Review",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"listingId\": \"66b031f4-ee1b-4f30-a0b7-bdad1dd92b13\",\r\n    \"rating\": 5,\r\n    \"comment\": \"Very clean room and supportive landlord near DIU.\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/reviews",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "reviews"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Single Listing Review",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"listingId\": \"66b031f4-ee1b-4f30-a0b7-bdad1dd92b13\",\r\n    \"rating\": 5,\r\n    \"comment\": \"Very clean room and supportive landlord near DIU.\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/reviews/listing/66b031f4-ee1b-4f30-a0b7-bdad1dd92b13",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "reviews",
+                "listing",
+                "66b031f4-ee1b-4f30-a0b7-bdad1dd92b13"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get My Review",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"listingId\": \"66b031f4-ee1b-4f30-a0b7-bdad1dd92b13\",\r\n    \"rating\": 5,\r\n    \"comment\": \"Very clean room and supportive landlord near DIU.\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/reviews/my-reviews",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "reviews",
+                "my-reviews"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Review",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"rating\": 3,\r\n    \"comment\": \"Very clean room and supportive landlord near DIU.\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/reviews/c54956c5-15a8-4c61-a25c-2d8b35ec2e98",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "reviews",
+                "c54956c5-15a8-4c61-a25c-2d8b35ec2e98"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Review",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"rating\": 3,\r\n    \"comment\": \"Very clean room and supportive landlord near DIU.\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/reviews/c54956c5-15a8-4c61-a25c-2d8b35ec2e98",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "reviews",
+                "c54956c5-15a8-4c61-a25c-2d8b35ec2e98"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Wishlists",
+      "item": [
+        {
+          "name": "Get Wishlist",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"listingId\": \"66b031f4-ee1b-4f30-a0b7-bdad1dd92b13\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/wishlists/my-wishlist",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "wishlists",
+                "my-wishlist"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Wishlist",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"listingId\": \"66b031f4-ee1b-4f30-a0b7-bdad1dd92b13\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/wishlists/toggle",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "wishlists",
+                "toggle"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Wishlist",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"listingId\": \"66b031f4-ee1b-4f30-a0b7-bdad1dd92b13\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/wishlists/66b031f4-ee1b-4f30-a0b7-bdad1dd92b13",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "wishlists",
+                "66b031f4-ee1b-4f30-a0b7-bdad1dd92b13"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Payment",
+      "item": [
+        {
+          "name": "Create Payment Bkash",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"listingId\": \"ff9db374-d176-403b-b214-7c8bb7babf94\",\r\n  \"plan\": \"30_DAYS\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/payments/boost-listing",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "payments",
+                "boost-listing"
               ]
             }
           },
