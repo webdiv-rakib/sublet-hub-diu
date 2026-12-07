@@ -5,11 +5,12 @@ import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
 import { ListingStatus, PaymentStatus } from "../../../generated/prisma/enums";
 
-const BOOST_PLANS = {
+export const BOOST_PLANS = {
 	"7_DAYS": { days: 7, amount: "100" },
 	"15_DAYS": { days: 15, amount: "180" },
 	"30_DAYS": { days: 30, amount: "300" },
 } as const;
+export type TBoostPlan = keyof typeof BOOST_PLANS;
 
 const boostListing = async (
 	landlordId: string,
@@ -60,30 +61,30 @@ const boostListing = async (
 
 	const paymentRecord = existingIncompletePayment
 		? await prisma.payment.update({
-				where: { id: existingIncompletePayment.id },
-				data: {
-					amount: Number(selectedPlan.amount),
-					durationDays: selectedPlan.days,
-					merchantInvoiceNumber,
-					payerReference: landlordId,
-					status: PaymentStatus.UNPAID,
-					bkashPaymentId: null,
-					bkashTrxId: null,
-					paidAt: null,
-					gatewayResponse: undefined,
-				},
-			})
+			where: { id: existingIncompletePayment.id },
+			data: {
+				amount: Number(selectedPlan.amount),
+				durationDays: selectedPlan.days,
+				merchantInvoiceNumber,
+				payerReference: landlordId,
+				status: PaymentStatus.UNPAID,
+				bkashPaymentId: null,
+				bkashTrxId: null,
+				paidAt: null,
+				gatewayResponse: undefined,
+			},
+		})
 		: await prisma.payment.create({
-				data: {
-					landlordId,
-					listingId: listing.id,
-					amount: Number(selectedPlan.amount),
-					durationDays: selectedPlan.days,
-					merchantInvoiceNumber,
-					payerReference: landlordId,
-					status: PaymentStatus.UNPAID,
-				},
-			});
+			data: {
+				landlordId,
+				listingId: listing.id,
+				amount: Number(selectedPlan.amount),
+				durationDays: selectedPlan.days,
+				merchantInvoiceNumber,
+				payerReference: landlordId,
+				status: PaymentStatus.UNPAID,
+			},
+		});
 
 	const bkashCreatePaymentResponse = await fetch(
 		`${config.bkash_base_url}/tokenized-checkout/payment/create`,
@@ -185,8 +186,8 @@ const boostListingCallback = async (query: Record<string, any>) => {
 		const now = new Date();
 		const baseDate =
 			paymentRecord.listing.isFeatured &&
-			paymentRecord.listing.featuredUntil &&
-			paymentRecord.listing.featuredUntil > now
+				paymentRecord.listing.featuredUntil &&
+				paymentRecord.listing.featuredUntil > now
 				? paymentRecord.listing.featuredUntil
 				: now;
 
