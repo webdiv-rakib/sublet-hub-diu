@@ -4,6 +4,9 @@ import config from "../../config";
 import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
 import { ListingStatus, PaymentStatus } from "../../../generated/prisma/enums";
+import ejs from "ejs";
+import path from "path";
+import { transporter } from "../../lib/nodeMailer";
 
 export const BOOST_PLANS = {
 	"7_DAYS": { days: 7, amount: "100" },
@@ -136,7 +139,15 @@ const boostListingCallback = async (query: Record<string, any>) => {
 
 	const paymentRecord = await prisma.payment.findUnique({
 		where: { bkashPaymentId: paymentId },
-		include: { listing: true },
+		include: {
+			listing: true,
+			landlord: {
+				select: {
+					name: true,
+					email: true,
+				},
+			},
+		},
 	});
 
 	if (!paymentRecord) {
@@ -186,8 +197,8 @@ const boostListingCallback = async (query: Record<string, any>) => {
 		const now = new Date();
 		const baseDate =
 			paymentRecord.listing.isFeatured &&
-				paymentRecord.listing.featuredUntil &&
-				paymentRecord.listing.featuredUntil > now
+			paymentRecord.listing.featuredUntil &&
+			paymentRecord.listing.featuredUntil > now
 				? paymentRecord.listing.featuredUntil
 				: now;
 
@@ -195,13 +206,15 @@ const boostListingCallback = async (query: Record<string, any>) => {
 			baseDate.getTime() + paymentRecord.durationDays * 24 * 60 * 60 * 1000,
 		);
 
+		const trxId =
+			executedPaymentResult.trxID || executedPaymentResult.trxId || "N/A";
+
 		await prisma.$transaction([
 			prisma.payment.update({
 				where: { id: paymentRecord.id },
 				data: {
 					status: PaymentStatus.PAID,
-					bkashTrxId:
-						executedPaymentResult.trxID || executedPaymentResult.trxId,
+					bkashTrxId: trxId,
 					paidAt:
 						executedPaymentResult.paymentExecuteTime ||
 						new Date().toISOString(),
@@ -216,6 +229,42 @@ const boostListingCallback = async (query: Record<string, any>) => {
 				},
 			}),
 		]);
+
+		try {
+			const landlordName = paymentRecord.landlord.name || "Landlord";
+			const featuredUntilFormatted = newFeaturedUntil.toLocaleString("en-BD", {
+				timeZone: "Asia/Dhaka",
+			});
+
+			const templatePath = path.join(
+				process.cwd(),
+				"src/templates/boost-payment-receipt.ejs",
+			);
+
+			const html = await ejs.renderFile(templatePath, {
+				landlordName,
+				listingTitle: paymentRecord.listing.title,
+				listingLocation: `${paymentRecord.listing.location}, ${paymentRecord.listing.city}`,
+				merchantInvoiceNumber: paymentRecord.merchantInvoiceNumber,
+				bkashTrxId: trxId,
+				durationDays: paymentRecord.durationDays,
+				amount: paymentRecord.amount,
+				paidAt: now.toLocaleString("en-BD", { timeZone: "Asia/Dhaka" }),
+				featuredUntil: featuredUntilFormatted,
+				dashboardUrl: `${config.frontend_url}/dashboard/my-listings`,
+				year: now.getFullYear(),
+			});
+
+			await transporter.sendMail({
+				from: `"SubletHub" <${config.smtp_sender}>`,
+				to: paymentRecord.landlord.email,
+				subject: `SubletHub — Property Boost Payment Confirmed (${paymentRecord.merchantInvoiceNumber})`,
+				text: `Hi ${landlordName}, your payment of BDT ${paymentRecord.amount} (bKash TrxID: ${trxId}) to boost "${paymentRecord.listing.title}" for ${paymentRecord.durationDays} days is confirmed. Your listing will remain featured until ${featuredUntilFormatted}.`,
+				html,
+			});
+		} catch (emailError) {
+			console.error("Failed to send boost payment receipt email:", emailError);
+		}
 
 		return {
 			executedPaymentResult,
