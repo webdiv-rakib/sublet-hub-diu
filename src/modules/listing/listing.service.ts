@@ -65,6 +65,7 @@ const getAllPublicListings = async (
 		minRent,
 		maxRent,
 		availableFrom,
+		isFeatured,
 		page = "1",
 		limit = "10",
 		sortBy = "createdAt",
@@ -80,6 +81,11 @@ const getAllPublicListings = async (
 			status: ListingStatus.AVAILABLE,
 		},
 	];
+	if (isFeatured === "true") {
+		andConditions.push({ isFeatured: true });
+	} else if (isFeatured === "false") {
+		andConditions.push({ isFeatured: false });
+	}
 
 	if (searchTerm) {
 		andConditions.push({

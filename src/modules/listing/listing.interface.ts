@@ -8,6 +8,7 @@ export interface IGetPublicListingsQuery {
 	minRent?: string;
 	maxRent?: string;
 	availableFrom?: string;
+	isFeatured?: string;
 	page?: string;
 	limit?: string;
 	sortBy?: string;
