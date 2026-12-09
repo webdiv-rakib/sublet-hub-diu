@@ -4,7 +4,7 @@ import type { Role } from "../../../generated/prisma/enums";
 import { catchAsync } from "../../utils/catchAsync";
 import { sendResponse } from "../../utils/sendResponse";
 import type { IGetListingReviewsQuery } from "./review.interface";
-import { reviewService } from "./review.servcie";
+import { reviewService } from "./review.service";
 
 const createReview = catchAsync(async (req: Request, res: Response) => {
 	const tenantId = req.user?.userId as string;

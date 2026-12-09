@@ -1,8 +1,15 @@
 import httpStatus from "http-status";
 import type { UploadApiResponse } from "cloudinary";
+import type { Prisma } from "../../../generated/prisma/client";
+import {
+	ListingStatus,
+	PaymentStatus,
+	RoomType,
+	UserStatus,
+} from "../../../generated/prisma/enums";
 import { cloudinary } from "../../lib/cloudinary";
 import { prisma } from "../../lib/prisma";
-import { ListingStatus, UserStatus } from "../../../generated/prisma/enums";
+import { AppError } from "../../utils/AppError";
 import type {
 	ICreateListingPayload,
 	IGetMyListingsQuery,
@@ -10,8 +17,6 @@ import type {
 	IUpdateListingPayload,
 	IUpdateListingStatusPayload,
 } from "./landlord.interface";
-import { AppError } from "../../utils/AppError";
-import { PaymentStatus, Prisma } from "../../../generated/prisma/browser";
 
 const uploadBufferToCloudinary = (
 	buffer: Buffer,
@@ -42,15 +47,15 @@ const parseMapLocation = (payload: {
 }) => {
 	const lat =
 		payload.latitude !== undefined &&
-			payload.latitude !== null &&
-			payload.latitude !== ""
+		payload.latitude !== null &&
+		payload.latitude !== ""
 			? Number(payload.latitude)
 			: undefined;
 
 	const lng =
 		payload.longitude !== undefined &&
-			payload.longitude !== null &&
-			payload.longitude !== ""
+		payload.longitude !== null &&
+		payload.longitude !== ""
 			? Number(payload.longitude)
 			: undefined;
 
@@ -185,10 +190,19 @@ const getMyListings = async (
 	}
 
 	if (status) {
+		if (!Object.values(ListingStatus).includes(status)) {
+			throw new AppError(
+				httpStatus.BAD_REQUEST,
+				"Invalid listing status filter",
+			);
+		}
 		andConditions.push({ status });
 	}
 
 	if (roomType) {
+		if (!Object.values(RoomType).includes(roomType)) {
+			throw new AppError(httpStatus.BAD_REQUEST, "Invalid roomType filter");
+		}
 		andConditions.push({ roomType });
 	}
 
@@ -649,5 +663,5 @@ export const landlordService = {
 	updateListingStatus,
 	deleteListing,
 	getLandlordDashboardStats,
-	getMyPayments
+	getMyPayments,
 };

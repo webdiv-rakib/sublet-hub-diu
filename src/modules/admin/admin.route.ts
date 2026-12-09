@@ -43,10 +43,6 @@ router.delete(
 	adminController.deleteListingByAdmin,
 );
 
-router.get(
-	"/payments",
-	auth(Role.ADMIN),
-	adminController.getAllPayments,
-);
+router.get("/payments", auth(Role.ADMIN), adminController.getAllPayments);
 
 export const adminRoutes = router;

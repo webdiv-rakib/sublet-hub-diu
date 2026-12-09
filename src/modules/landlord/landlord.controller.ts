@@ -4,7 +4,7 @@ import { catchAsync } from "../../utils/catchAsync";
 import { sendResponse } from "../../utils/sendResponse";
 import { landlordService } from "./landlord.service";
 import { AppError } from "../../utils/AppError";
-import { landlordValidation } from "./landloard.validation";
+import { landlordValidation } from "./landlord.validation";
 import type { IGetMyListingsQuery } from "./landlord.interface";
 
 const createListing = catchAsync(async (req: Request, res: Response) => {
@@ -37,6 +37,14 @@ const createListing = catchAsync(async (req: Request, res: Response) => {
 
 	const landlordId = req.user?.userId as string;
 	const images = (req.files as Express.Multer.File[]) || [];
+
+	const totalBytes = images.reduce((sum, file) => sum + file.size, 0);
+	if (totalBytes > 4 * 1024 * 1024) {
+		throw new AppError(
+			httpStatus.BAD_REQUEST,
+			"Total upload size across all images cannot exceed 4MB",
+		);
+	}
 
 	const result = await landlordService.createListing(
 		landlordId,
@@ -132,6 +140,14 @@ const updateListingImages = catchAsync(async (req: Request, res: Response) => {
 	const listingId = req.params.listingId as string;
 	const newFiles = (req.files as Express.Multer.File[]) || [];
 
+	const totalBytes = newFiles.reduce((sum, file) => sum + file.size, 0);
+	if (totalBytes > 4 * 1024 * 1024) {
+		throw new AppError(
+			httpStatus.BAD_REQUEST,
+			"Total upload size across all images cannot exceed 4MB",
+		);
+	}
+
 	const result = await landlordService.updateListingImages(
 		landlordId,
 		listingId,
@@ -217,5 +233,5 @@ export const landlordController = {
 	updateListingStatus,
 	deleteListing,
 	getLandlordDashboardStats,
-	getMyPayments
+	getMyPayments,
 };

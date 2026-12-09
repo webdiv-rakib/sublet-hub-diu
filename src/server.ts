@@ -1,20 +1,28 @@
 import "dotenv/config";
 import app from "./app";
 import config from "./config";
-import { prisma } from "./lib/prisma";
-import { seedUsers } from "./utils/seed";
-import { redisClient } from "./lib/redis";
 import { transporter } from "./lib/nodeMailer";
+import { prisma } from "./lib/prisma";
+import { ensureRedisConnected } from "./lib/redis";
+import { seedUsers } from "./utils/seed";
 
 async function main() {
 	try {
 		await prisma.$connect();
 		console.log("Connected to the database successfully");
-		await redisClient.connect();
+
+		await ensureRedisConnected();
 		console.log("Redis Connected Successfully");
-		await transporter.verify();
-		console.log("Nodemailer Connected Successfully");
+
+		try {
+			await transporter.verify();
+			console.log("Nodemailer Connected Successfully");
+		} catch (smtpError) {
+			console.warn("Nodemailer verification failed (non-fatal):", smtpError);
+		}
+
 		await seedUsers();
+
 		app.listen(config.port, () => {
 			console.log(`Server is running on port:${config.port}`);
 		});
@@ -24,4 +32,9 @@ async function main() {
 		process.exit(1);
 	}
 }
-main();
+
+if (!process.env.VERCEL) {
+	main();
+}
+
+export default app;

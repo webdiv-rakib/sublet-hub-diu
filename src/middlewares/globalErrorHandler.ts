@@ -1,10 +1,18 @@
 import type { NextFunction, Request, Response } from "express";
 import httpStatus from "http-status";
+import multer from "multer";
+import { ZodError } from "zod";
 import { Prisma } from "../../generated/prisma/client";
 import config from "../config";
+import { AppError } from "../utils/AppError";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+interface IErrorSource {
+	path: string;
+	message: string;
+}
+
 export const globalErrorHandler = async (
+	// biome-ignore lint/suspicious/noExplicitAny: Express error middleware accepts unknown error shapes
 	err: any,
 	_req: Request,
 	res: Response,
@@ -15,33 +23,53 @@ export const globalErrorHandler = async (
 	}
 
 	let statusCode: number = httpStatus.INTERNAL_SERVER_ERROR;
-	let errorMessage = err.message || "Internal Server Error";
-	const errorName = err.name || "Internal Server Error";
-	// let errorDetails = err.stack
+	let errorMessage = err?.message || "Internal Server Error";
+	const errorName = err?.name || "Internal Server Error";
+	let isOperational = false;
+	let errorSources: IErrorSource[] | undefined;
 
-	if (err instanceof Prisma.PrismaClientValidationError) {
+	if (err instanceof AppError) {
+		statusCode = err.statusCode;
+		errorMessage = err.message;
+		isOperational = true;
+	} else if (err instanceof ZodError) {
+		statusCode = httpStatus.BAD_REQUEST;
+		errorMessage =
+			err.issues.map((issue) => issue.message).join(", ") || "Validation error";
+		errorSources = err.issues.map((issue) => ({
+			path: issue.path.join("."),
+			message: issue.message,
+		}));
+		isOperational = true;
+	} else if (err instanceof multer.MulterError) {
+		statusCode = httpStatus.BAD_REQUEST;
+		errorMessage = err.message;
+		isOperational = true;
+	} else if (err instanceof Prisma.PrismaClientValidationError) {
 		statusCode = httpStatus.BAD_REQUEST;
 		errorMessage = "You have provided incorrect field type or missing fields";
+		isOperational = true;
 	} else if (err instanceof Prisma.PrismaClientKnownRequestError) {
 		if (err.code === "P2002") {
-			(statusCode = httpStatus.BAD_REQUEST),
-				(errorMessage = "Duplicate Key Error");
+			statusCode = httpStatus.CONFLICT;
+			errorMessage = "Duplicate value already exists";
+			isOperational = true;
 		} else if (err.code === "P2003") {
-			(statusCode = httpStatus.BAD_REQUEST),
-				(errorMessage = "Foreign key constraint failed");
+			statusCode = httpStatus.BAD_REQUEST;
+			errorMessage = "Foreign key constraint failed";
+			isOperational = true;
 		} else if (err.code === "P2025") {
-			(statusCode = httpStatus.BAD_REQUEST),
-				(errorMessage =
-					"An operation failed because it depends on one or more records that were required but not found.");
+			statusCode = httpStatus.NOT_FOUND;
+			errorMessage = "Requested record was not found";
+			isOperational = true;
 		}
 	} else if (err instanceof Prisma.PrismaClientInitializationError) {
 		if (err.errorCode === "P1000") {
 			statusCode = httpStatus.UNAUTHORIZED;
-			errorMessage =
-				"Authentication failed against database server. Please Check Your Credentials";
+			errorMessage = "Database authentication failed";
 		} else if (err.errorCode === "P1001") {
-			statusCode = httpStatus.BAD_REQUEST;
-			errorMessage = "Can't reach database server";
+			statusCode = httpStatus.SERVICE_UNAVAILABLE;
+			errorMessage = "Cannot reach database server";
 		}
 	} else if (err instanceof Prisma.PrismaClientUnknownRequestError) {
 		statusCode = httpStatus.INTERNAL_SERVER_ERROR;
@@ -50,16 +78,16 @@ export const globalErrorHandler = async (
 		errorMessage = err.message;
 	}
 
-	res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+	const isDev = config.node_env === "development";
+	const exposeMessage = isDev || isOperational || statusCode < 500;
+
+	res.status(statusCode).json({
 		success: false,
-		statusCode: statusCode || httpStatus.INTERNAL_SERVER_ERROR,
-		name:
-			config.node_env === "development" ? errorName : "Internal Server Error",
-		message:
-			config.node_env === "development"
-				? errorMessage
-				: "Internal Server Error",
-		error: config.node_env === "development" ? err : undefined,
-		stack: config.node_env === "development" ? err.stack : undefined,
+		statusCode,
+		name: exposeMessage ? errorName : "Internal Server Error",
+		message: exposeMessage ? errorMessage : "Internal Server Error",
+		...(errorSources && exposeMessage ? { errorSources } : {}),
+		error: isDev ? err : undefined,
+		stack: isDev ? err?.stack : undefined,
 	});
 };

@@ -1,12 +1,13 @@
+import crypto from "crypto";
 import httpStatus from "http-status";
-import { getBkashIdToken } from "./../../lib/bkash";
+import { Prisma } from "../../../generated/prisma/client";
+import { ListingStatus, PaymentStatus } from "../../../generated/prisma/enums";
 import config from "../../config";
+import { getBkashIdToken } from "../../lib/bkash";
+import { transporter } from "../../lib/nodeMailer";
 import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
-import { ListingStatus, PaymentStatus } from "../../../generated/prisma/enums";
-import ejs from "ejs";
-import path from "path";
-import { transporter } from "../../lib/nodeMailer";
+import { renderTemplate } from "../../utils/renderTemplate";
 
 export const BOOST_PLANS = {
 	"7_DAYS": { days: 7, amount: "100" },
@@ -38,15 +39,18 @@ const boostListing = async (
 		);
 	}
 
-	const bkashIdTOken = await getBkashIdToken();
-	if (!bkashIdTOken) {
-		throw new Error("No Bkash Access Token Found");
+	const bkashIdToken = await getBkashIdToken();
+	if (!bkashIdToken) {
+		throw new AppError(
+			httpStatus.BAD_GATEWAY,
+			"Failed to obtain bKash access token",
+		);
 	}
 
 	const selectedPlan = BOOST_PLANS[payload.plan];
-	const merchantInvoiceNumber = `INV-${Date.now()}`;
+	const merchantInvoiceNumber = `INV-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
 
-	// এই লিস্টিংয়ের জন্য আগে থেকে UNPAID / FAILED / CANCELLED কোনো রেকর্ড আছে কি না চেক করা
+	// Check for an existing incomplete payment record for this listing & landlord
 	const existingIncompletePayment = await prisma.payment.findFirst({
 		where: {
 			listingId: listing.id,
@@ -64,30 +68,30 @@ const boostListing = async (
 
 	const paymentRecord = existingIncompletePayment
 		? await prisma.payment.update({
-			where: { id: existingIncompletePayment.id },
-			data: {
-				amount: Number(selectedPlan.amount),
-				durationDays: selectedPlan.days,
-				merchantInvoiceNumber,
-				payerReference: landlordId,
-				status: PaymentStatus.UNPAID,
-				bkashPaymentId: null,
-				bkashTrxId: null,
-				paidAt: null,
-				gatewayResponse: undefined,
-			},
-		})
+				where: { id: existingIncompletePayment.id },
+				data: {
+					amount: Number(selectedPlan.amount),
+					durationDays: selectedPlan.days,
+					merchantInvoiceNumber,
+					payerReference: landlordId,
+					status: PaymentStatus.UNPAID,
+					bkashPaymentId: null,
+					bkashTrxId: null,
+					paidAt: null,
+					gatewayResponse: Prisma.DbNull,
+				},
+			})
 		: await prisma.payment.create({
-			data: {
-				landlordId,
-				listingId: listing.id,
-				amount: Number(selectedPlan.amount),
-				durationDays: selectedPlan.days,
-				merchantInvoiceNumber,
-				payerReference: landlordId,
-				status: PaymentStatus.UNPAID,
-			},
-		});
+				data: {
+					landlordId,
+					listingId: listing.id,
+					amount: Number(selectedPlan.amount),
+					durationDays: selectedPlan.days,
+					merchantInvoiceNumber,
+					payerReference: landlordId,
+					status: PaymentStatus.UNPAID,
+				},
+			});
 
 	const bkashCreatePaymentResponse = await fetch(
 		`${config.bkash_base_url}/tokenized-checkout/payment/create`,
@@ -96,7 +100,7 @@ const boostListing = async (
 			headers: {
 				"Content-Type": "application/json",
 				Accept: "application/json",
-				Authorization: bkashIdTOken,
+				Authorization: bkashIdToken,
 				"X-App-Key": config.bkash_app_key,
 			},
 			body: JSON.stringify({
@@ -112,29 +116,48 @@ const boostListing = async (
 		},
 	);
 
-	const bkashCreatePaymentResult = await bkashCreatePaymentResponse.json();
+	const bkashCreatePaymentResult = await bkashCreatePaymentResponse
+		.json()
+		.catch(() => null);
+	const createdPaymentId =
+		bkashCreatePaymentResult?.paymentId || bkashCreatePaymentResult?.paymentID;
 
-	if (bkashCreatePaymentResult?.paymentId) {
+	if (!bkashCreatePaymentResponse.ok || !createdPaymentId) {
 		await prisma.payment.update({
 			where: { id: paymentRecord.id },
 			data: {
-				bkashPaymentId: bkashCreatePaymentResult.paymentId,
-				gatewayResponse: bkashCreatePaymentResult,
+				status: PaymentStatus.FAILED,
+				gatewayResponse: bkashCreatePaymentResult ?? Prisma.DbNull,
 			},
 		});
+		throw new AppError(
+			httpStatus.BAD_GATEWAY,
+			bkashCreatePaymentResult?.statusMessage ||
+				"Failed to initiate bKash payment",
+		);
 	}
+
+	await prisma.payment.update({
+		where: { id: paymentRecord.id },
+		data: {
+			bkashPaymentId: createdPaymentId,
+			gatewayResponse: bkashCreatePaymentResult,
+		},
+	});
 
 	return bkashCreatePaymentResult;
 };
 
-const boostListingCallback = async (query: Record<string, any>) => {
-	const paymentId = query.paymentID;
+const boostListingCallback = async (query: Record<string, unknown>) => {
+	const paymentId =
+		typeof query.paymentID === "string" ? query.paymentID : undefined;
 	if (!paymentId) {
-		throw new Error("payment ID Missing");
+		throw new AppError(httpStatus.BAD_REQUEST, "Payment ID is missing");
 	}
-	const status = query.status;
+
+	const status = typeof query.status === "string" ? query.status : undefined;
 	if (!status) {
-		throw new Error("Payment Status is Missing");
+		throw new AppError(httpStatus.BAD_REQUEST, "Payment status is missing");
 	}
 
 	const paymentRecord = await prisma.payment.findUnique({
@@ -151,28 +174,42 @@ const boostListingCallback = async (query: Record<string, any>) => {
 	});
 
 	if (!paymentRecord) {
-		throw new Error("Payment record not found");
+		throw new AppError(httpStatus.NOT_FOUND, "Payment record not found");
 	}
 
-	if (status === "failure" || status === "cancel") {
+	// Idempotency guard: never re-execute or double-extend an already PAID payment
+	if (paymentRecord.status === PaymentStatus.PAID) {
+		return {
+			executedPaymentResult: paymentRecord.gatewayResponse,
+			redirectUrl: `${config.frontend_url}/dashboard/my-listings?status=success`,
+		};
+	}
+
+	if (status !== "success") {
+		const normalizedStatus = status === "cancel" ? "cancel" : "failure";
 		await prisma.payment.update({
 			where: { id: paymentRecord.id },
 			data: {
 				status:
-					status === "cancel" ? PaymentStatus.CANCELLED : PaymentStatus.FAILED,
+					normalizedStatus === "cancel"
+						? PaymentStatus.CANCELLED
+						: PaymentStatus.FAILED,
 			},
 		});
 
 		return {
 			executedPaymentResult: null,
-			redirectUrl: `${config.frontend_url}/dashboard/my-listings?status=${status}`,
+			redirectUrl: `${config.frontend_url}/dashboard/my-listings?status=${normalizedStatus}`,
 		};
 	}
 
 	const bkashIdToken = await getBkashIdToken();
 
 	if (!bkashIdToken) {
-		throw new Error("No Bkash Access Token Found");
+		throw new AppError(
+			httpStatus.BAD_GATEWAY,
+			"Failed to obtain bKash access token",
+		);
 	}
 
 	const executedPaymentResponse = await fetch(
@@ -186,62 +223,87 @@ const boostListingCallback = async (query: Record<string, any>) => {
 				"X-App-Key": config.bkash_app_key,
 			},
 			body: JSON.stringify({
-				paymentId: paymentId,
+				paymentId,
 			}),
 		},
 	);
 
-	const executedPaymentResult = await executedPaymentResponse.json();
+	const executedPaymentResult = await executedPaymentResponse
+		.json()
+		.catch(() => null);
 
-	if (status === "success") {
-		const now = new Date();
-		const baseDate =
-			paymentRecord.listing.isFeatured &&
-				paymentRecord.listing.featuredUntil &&
-				paymentRecord.listing.featuredUntil > now
-				? paymentRecord.listing.featuredUntil
-				: now;
+	const trxId = executedPaymentResult?.trxID || executedPaymentResult?.trxId;
+	const isPaymentCompleted =
+		executedPaymentResponse.ok &&
+		(executedPaymentResult?.statusCode === "0000" ||
+			executedPaymentResult?.transactionStatus === "Completed") &&
+		Boolean(trxId);
 
-		const newFeaturedUntil = new Date(
-			baseDate.getTime() + paymentRecord.durationDays * 24 * 60 * 60 * 1000,
-		);
+	if (!isPaymentCompleted) {
+		await prisma.payment.update({
+			where: { id: paymentRecord.id },
+			data: {
+				status: PaymentStatus.FAILED,
+				gatewayResponse: executedPaymentResult ?? Prisma.DbNull,
+			},
+		});
 
-		const trxId =
-			executedPaymentResult.trxID || executedPaymentResult.trxId || "N/A";
+		return {
+			executedPaymentResult,
+			redirectUrl: `${config.frontend_url}/dashboard/my-listings?status=failure`,
+		};
+	}
 
-		await prisma.$transaction([
-			prisma.payment.update({
-				where: { id: paymentRecord.id },
-				data: {
-					status: PaymentStatus.PAID,
-					bkashTrxId: trxId,
-					paidAt:
-						executedPaymentResult.paymentExecuteTime ||
-						new Date().toISOString(),
-					gatewayResponse: executedPaymentResult,
-				},
-			}),
-			prisma.listing.update({
-				where: { id: paymentRecord.listingId },
-				data: {
-					isFeatured: true,
-					featuredUntil: newFeaturedUntil,
-				},
-			}),
-		]);
+	const now = new Date();
+	const baseDate =
+		paymentRecord.listing.isFeatured &&
+		paymentRecord.listing.featuredUntil &&
+		paymentRecord.listing.featuredUntil > now
+			? paymentRecord.listing.featuredUntil
+			: now;
 
+	const newFeaturedUntil = new Date(
+		baseDate.getTime() + paymentRecord.durationDays * 24 * 60 * 60 * 1000,
+	);
+
+	const didTransitionToPaid = await prisma.$transaction(async (tx) => {
+		const updated = await tx.payment.updateMany({
+			where: {
+				id: paymentRecord.id,
+				status: { not: PaymentStatus.PAID },
+			},
+			data: {
+				status: PaymentStatus.PAID,
+				bkashTrxId: trxId,
+				paidAt:
+					executedPaymentResult.paymentExecuteTime || new Date().toISOString(),
+				gatewayResponse: executedPaymentResult,
+			},
+		});
+
+		if (updated.count === 0) {
+			return false;
+		}
+
+		await tx.listing.update({
+			where: { id: paymentRecord.listingId },
+			data: {
+				isFeatured: true,
+				featuredUntil: newFeaturedUntil,
+			},
+		});
+
+		return true;
+	});
+
+	if (didTransitionToPaid) {
 		try {
 			const landlordName = paymentRecord.landlord.name || "Landlord";
 			const featuredUntilFormatted = newFeaturedUntil.toLocaleString("en-BD", {
 				timeZone: "Asia/Dhaka",
 			});
 
-			const templatePath = path.join(
-				process.cwd(),
-				"src/templates/boost-payment-receipt.ejs",
-			);
-
-			const html = await ejs.renderFile(templatePath, {
+			const html = await renderTemplate("boost-payment-receipt.ejs", {
 				landlordName,
 				listingTitle: paymentRecord.listing.title,
 				listingLocation: `${paymentRecord.listing.location}, ${paymentRecord.listing.city}`,
@@ -265,16 +327,11 @@ const boostListingCallback = async (query: Record<string, any>) => {
 		} catch (emailError) {
 			console.error("Failed to send boost payment receipt email:", emailError);
 		}
-
-		return {
-			executedPaymentResult,
-			redirectUrl: `${config.frontend_url}/dashboard/my-listings?status=success`,
-		};
 	}
 
 	return {
 		executedPaymentResult,
-		redirectUrl: `${config.frontend_url}/dashboard/my-listings`,
+		redirectUrl: `${config.frontend_url}/dashboard/my-listings?status=success`,
 	};
 };
 

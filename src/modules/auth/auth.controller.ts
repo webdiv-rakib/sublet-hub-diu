@@ -1,11 +1,24 @@
+import type { CookieOptions, Request, Response } from "express";
 import httpStatus from "http-status";
-import type { NextFunction, Request, Response } from "express";
+import config from "../../config";
+import { AppError } from "../../utils/AppError";
 import { catchAsync } from "../../utils/catchAsync";
-import { authService } from "./auth.service";
 import { sendResponse } from "../../utils/sendResponse";
 import type { IRequestUser } from "./auth.interface";
-import { AppError } from "../../utils/AppError";
-import config from "../../config";
+import { authService } from "./auth.service";
+
+const getCookieOptions = (maxAge?: number): CookieOptions => {
+	const isProduction = config.node_env === "production";
+	return {
+		httpOnly: true,
+		secure: isProduction,
+		sameSite: isProduction ? "none" : "lax",
+		...(maxAge !== undefined && { maxAge }),
+	};
+};
+
+const ACCESS_COOKIE_MAX_AGE = 1000 * 60 * 60 * 24; // 1 day
+const REFRESH_COOKIE_MAX_AGE = 1000 * 60 * 60 * 24 * 7; // 7 days
 
 const registerUser = catchAsync(async (req: Request, res: Response) => {
 	const result = await authService.registerUser(req.body);
@@ -18,60 +31,61 @@ const registerUser = catchAsync(async (req: Request, res: Response) => {
 	});
 });
 
-const loginUser = catchAsync(
-	async (req: Request, res: Response, next: NextFunction) => {
-		const payload = req.body;
-		const result = await authService.loginUser(payload);
-		const { accessToken, refreshToken, user } = result;
+const loginUser = catchAsync(async (req: Request, res: Response) => {
+	const payload = req.body;
+	const result = await authService.loginUser(payload);
+	const { accessToken, refreshToken, user } = result;
 
-		res.cookie("accessToken", accessToken, {
-			httpOnly: true,
-			secure: false,
-			sameSite: "none",
-			maxAge: 1000 * 60 * 60 * 24, // 24 hour or 1 day
-		});
-		res.cookie("refreshToken", refreshToken, {
-			httpOnly: true,
-			secure: false,
-			sameSite: "none",
-			maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
-		});
-		sendResponse(res, {
-			statusCode: httpStatus.OK,
-			success: true,
-			message: "User logged in successfully",
-			data: {
-				accessToken,
-				refreshToken,
-				user,
-			},
-		});
-	},
-);
+	res.cookie(
+		"accessToken",
+		accessToken,
+		getCookieOptions(ACCESS_COOKIE_MAX_AGE),
+	);
+	res.cookie(
+		"refreshToken",
+		refreshToken,
+		getCookieOptions(REFRESH_COOKIE_MAX_AGE),
+	);
 
-const getMe = catchAsync(
-	async (req: Request, res: Response, next: NextFunction) => {
-		const user = req.user as unknown as IRequestUser;
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: "User logged in successfully",
+		data: {
+			accessToken,
+			refreshToken,
+			user,
+		},
+	});
+});
 
-		if (!user) {
-			throw new Error("User information is missing in the request");
-		}
+const getMe = catchAsync(async (req: Request, res: Response) => {
+	const user = req.user as unknown as IRequestUser;
 
-		const result = await authService.getMe(user);
-		sendResponse(res, {
-			statusCode: httpStatus.OK,
-			success: true,
-			message: "User profile fetched successfully",
-			data: result,
-		});
-	},
-);
+	if (!user) {
+		throw new AppError(
+			httpStatus.UNAUTHORIZED,
+			"User information is missing in the request",
+		);
+	}
+
+	const result = await authService.getMe(user);
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: "User profile fetched successfully",
+		data: result,
+	});
+});
 
 const refreshToken = catchAsync(async (req: Request, res: Response) => {
+	const authHeader = req.headers?.authorization;
+	const headerToken = authHeader?.startsWith("Bearer ")
+		? authHeader.split(" ")[1]
+		: authHeader;
+
 	const token =
-		req.cookies?.refreshToken ||
-		req.body?.refreshToken ||
-		req.headers?.authorization;
+		req.cookies?.refreshToken || req.body?.refreshToken || headerToken;
 
 	if (!token) {
 		throw new AppError(httpStatus.UNAUTHORIZED, "Refresh token is missing");
@@ -80,21 +94,16 @@ const refreshToken = catchAsync(async (req: Request, res: Response) => {
 	const result = await authService.refreshToken(token);
 	const { accessToken, refreshToken: newRefreshToken } = result;
 
-	const isProduction = config.node_env === "production";
-
-	res.cookie("accessToken", accessToken, {
-		httpOnly: true,
-		secure: isProduction,
-		sameSite: isProduction ? "none" : "lax",
-		maxAge: 1000 * 60 * 60 * 24, // 1 day
-	});
-
-	res.cookie("refreshToken", newRefreshToken, {
-		httpOnly: true,
-		secure: isProduction,
-		sameSite: isProduction ? "none" : "lax",
-		maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
-	});
+	res.cookie(
+		"accessToken",
+		accessToken,
+		getCookieOptions(ACCESS_COOKIE_MAX_AGE),
+	);
+	res.cookie(
+		"refreshToken",
+		newRefreshToken,
+		getCookieOptions(REFRESH_COOKIE_MAX_AGE),
+	);
 
 	sendResponse(res, {
 		statusCode: httpStatus.OK,
@@ -107,35 +116,33 @@ const refreshToken = catchAsync(async (req: Request, res: Response) => {
 	});
 });
 
-const googleLogin = catchAsync(
-	async (req: Request, res: Response, next: NextFunction) => {
-		const payload = req.body;
-		const result = await authService.googleLogin(payload);
-		const { accessToken, refreshToken } = result;
+const googleLogin = catchAsync(async (req: Request, res: Response) => {
+	const payload = req.body;
+	const result = await authService.googleLogin(payload);
+	const { accessToken, refreshToken, user } = result;
 
-		res.cookie("accessToken", accessToken, {
-			httpOnly: true,
-			secure: false,
-			sameSite: "none",
-			maxAge: 1000 * 60 * 60 * 24, // 24 hour or 1 day
-		});
-		res.cookie("refreshToken", refreshToken, {
-			httpOnly: true,
-			secure: false,
-			sameSite: "none",
-			maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
-		});
-		sendResponse(res, {
-			statusCode: httpStatus.OK,
-			success: true,
-			message: "User logged in successfully",
-			data: {
-				accessToken,
-				refreshToken,
-			},
-		});
-	},
-);
+	res.cookie(
+		"accessToken",
+		accessToken,
+		getCookieOptions(ACCESS_COOKIE_MAX_AGE),
+	);
+	res.cookie(
+		"refreshToken",
+		refreshToken,
+		getCookieOptions(REFRESH_COOKIE_MAX_AGE),
+	);
+
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: "User logged in successfully",
+		data: {
+			accessToken,
+			refreshToken,
+			user,
+		},
+	});
+});
 
 const forgotPassword = catchAsync(async (req: Request, res: Response) => {
 	const result = await authService.forgotPassword(req.body);
@@ -163,17 +170,16 @@ const verifyEmail = catchAsync(async (req: Request, res: Response) => {
 	const result = await authService.verifyEmail(req.body);
 	const { accessToken, refreshToken, user, profile } = result;
 
-	// Set cookies just like loginUser
-	res.cookie("accessToken", accessToken, {
-		secure: config.node_env === "production",
-		httpOnly: true,
-		sameSite: config.node_env === "production" ? "none" : "lax",
-	});
-	res.cookie("refreshToken", refreshToken, {
-		secure: config.node_env === "production",
-		httpOnly: true,
-		sameSite: config.node_env === "production" ? "none" : "lax",
-	});
+	res.cookie(
+		"accessToken",
+		accessToken,
+		getCookieOptions(ACCESS_COOKIE_MAX_AGE),
+	);
+	res.cookie(
+		"refreshToken",
+		refreshToken,
+		getCookieOptions(REFRESH_COOKIE_MAX_AGE),
+	);
 
 	sendResponse(res, {
 		statusCode: httpStatus.CREATED,
@@ -201,14 +207,8 @@ const resendVerificationOtp = catchAsync(
 	},
 );
 
-const logoutUser = catchAsync(async (req: Request, res: Response) => {
-	const cookieOptions = {
-		secure: config.node_env === "production",
-		httpOnly: true,
-		sameSite: (config.node_env === "production" ? "none" : "lax") as
-			| "none"
-			| "lax",
-	};
+const logoutUser = catchAsync(async (_req: Request, res: Response) => {
+	const cookieOptions = getCookieOptions();
 
 	res.clearCookie("accessToken", cookieOptions);
 	res.clearCookie("refreshToken", cookieOptions);

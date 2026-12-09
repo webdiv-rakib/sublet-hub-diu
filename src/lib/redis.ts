@@ -9,3 +9,25 @@ export const redisClient = createClient({
 		port: Number(config.redis_port),
 	},
 });
+
+redisClient.on("error", (err) => {
+	console.error("Redis Client Error:", err);
+});
+
+let connectPromise: Promise<void> | null = null;
+
+/**
+ * Lazily connects the Redis client once, preventing concurrent connection races in serverless environments.
+ */
+export const ensureRedisConnected = async () => {
+	if (redisClient.isOpen) return;
+	if (!connectPromise) {
+		connectPromise = redisClient
+			.connect()
+			.then(() => undefined)
+			.finally(() => {
+				connectPromise = null;
+			});
+	}
+	await connectPromise;
+};

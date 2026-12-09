@@ -1,25 +1,21 @@
-import httpStatus from "http-status";
 import cookieParser from "cookie-parser";
+import cors from "cors";
 import express, {
-	type NextFunction,
 	type Application,
 	type Request,
 	type Response,
 } from "express";
-import cors from "cors";
 import config from "./config";
 import { globalErrorHandler } from "./middlewares/globalErrorHandler";
 import { notFound } from "./middlewares/notFound";
-import { authRoutes } from "./modules/auth/auth.route";
-import { userRoutes } from "./modules/user/user.route";
 import { adminRoutes } from "./modules/admin/admin.route";
+import { authRoutes } from "./modules/auth/auth.route";
 import { landlordRoutes } from "./modules/landlord/landlord.route";
 import { listingRoutes } from "./modules/listing/listing.route";
-import { reviewRoutes } from "./modules/review/review.route";
-import { wishlistRoutes } from "./modules/wishlist/wishlist.route";
-import { getBkashIdToken } from "./lib/bkash";
-import { appointmentRoutes } from "./modules/payment/payment.route";
 import { paymentRoutes } from "./modules/payment-main/payment-main.route";
+import { reviewRoutes } from "./modules/review/review.route";
+import { userRoutes } from "./modules/user/user.route";
+import { wishlistRoutes } from "./modules/wishlist/wishlist.route";
 
 const app: Application = express();
 
@@ -27,9 +23,11 @@ const app: Application = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+const allowedOrigin = config.frontend_url?.replace(/\/+$/, "");
+
 app.use(
 	cors({
-		origin: config.frontend_url,
+		origin: allowedOrigin,
 		credentials: true,
 	}),
 );
@@ -235,6 +233,17 @@ app.get("/", (_req: Request, res: Response) => {
           <li><span class="method GET">GET</span><span class="path">/listings</span><span class="desc">All listings (incl. pending)</span></li>
           <li><span class="method PATCH">PATCH</span><span class="path">/listings/:listingId/verify</span><span class="desc">Approve or block listing</span></li>
           <li><span class="method DELETE">DELETE</span><span class="path">/listings/:listingId</span><span class="desc">Permanent delete + media</span></li>
+          <li><span class="method GET">GET</span><span class="path">/payments</span><span class="desc">All boost payments</span></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>8. Payments (bKash) <span class="base-path">/api/v1/payments</span></h2>
+        <ul>
+          <li><span class="method POST">POST</span><span class="path">/boost-listing</span><span class="desc">Initiate listing boost</span></li>
+          <li><span class="method GET">GET</span><span class="path">/boost-listing/payment/callback</span><span class="desc">bKash payment callback</span></li>
+          <li><span class="method GET">GET</span><span class="path">/api/v1/landlord/payments</span><span class="desc">Landlord payment history</span></li>
+          <li><span class="method GET">GET</span><span class="path">/api/v1/admin/payments</span><span class="desc">Admin payment ledger</span></li>
         </ul>
       </div>
     </div>
@@ -256,45 +265,9 @@ app.use("/api/v1/listings", listingRoutes);
 app.use("/api/v1/reviews", reviewRoutes);
 app.use("/api/v1/wishlists", wishlistRoutes);
 app.use("/api/v1/payments", paymentRoutes);
-// app.use("/api/v1/appointment", appointmentRoutes);
 
-// app.get("/test", async (req: Request, res: Response, next: NextFunction) => {
-// 	try {
-// 		await redisClient.set("forgot-password-otp:user-1@gmail.com", "123456", {
-// 			expiration: {
-// 				type: "EX",
-// 				value: 60,
-// 			},
-// 		});
-
-// 		res.status(httpStatus.OK).json({
-// 			success: true,
-// 			message: "Welcome to DIU-Sublet-Hub",
-// 			data: null,
-// 		});
-// 	} catch (error) {
-// 		console.log(error);
-// 		next(error);
-// 	}
-// });
-
-app.get("/test", async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		const grandIdTokenResult = await getBkashIdToken();
-		console.log(grandIdTokenResult);
-		res.status(httpStatus.OK).json({
-			success: true,
-			message: "Welcome to Healthcare Management System",
-			data: null,
-		});
-	} catch (error) {
-		console.log(error);
-		next(error);
-	}
-});
-
-app.use(globalErrorHandler);
 app.use(notFound);
+app.use(globalErrorHandler);
 
 // initial setup complete.
 
