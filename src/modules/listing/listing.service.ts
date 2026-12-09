@@ -1,9 +1,13 @@
 import httpStatus from "http-status";
 import type { Prisma } from "../../../generated/prisma/client";
-import { ListingStatus } from "../../../generated/prisma/enums";
+import {
+	Gender,
+	ListingStatus,
+	RoomType,
+} from "../../../generated/prisma/enums";
 import { prisma } from "../../lib/prisma";
-import type { IGetPublicListingsQuery } from "./listing.interface";
 import { AppError } from "../../utils/AppError";
+import type { IGetPublicListingsQuery } from "./listing.interface";
 
 const applyMapLocationPrivacy = <
 	T extends {
@@ -20,7 +24,7 @@ const applyMapLocationPrivacy = <
 			listing.latitude !== undefined &&
 			listing.longitude !== null &&
 			listing.longitude !== undefined) ||
-		listing.googleMapUrl,
+			listing.googleMapUrl,
 	);
 
 	if (isAuthenticated) {
@@ -82,7 +86,10 @@ const getAllPublicListings = async (
 		},
 	];
 	if (isFeatured === "true") {
-		andConditions.push({ isFeatured: true });
+		andConditions.push({
+			isFeatured: true,
+			featuredUntil: { gt: new Date() },
+		});
 	} else if (isFeatured === "false") {
 		andConditions.push({ isFeatured: false });
 	}
@@ -105,10 +112,19 @@ const getAllPublicListings = async (
 	}
 
 	if (roomType) {
+		if (!Object.values(RoomType).includes(roomType)) {
+			throw new AppError(httpStatus.BAD_REQUEST, "Invalid roomType filter");
+		}
 		andConditions.push({ roomType });
 	}
 
 	if (preferredGender) {
+		if (!Object.values(Gender).includes(preferredGender)) {
+			throw new AppError(
+				httpStatus.BAD_REQUEST,
+				"Invalid preferredGender filter",
+			);
+		}
 		andConditions.push({ preferredGender });
 	}
 
@@ -148,10 +164,7 @@ const getAllPublicListings = async (
 			where: whereConditions,
 			skip,
 			take: limitNumber,
-			orderBy: [
-				{ isFeatured: "desc" },
-				{ [safeSortBy]: safeSortOrder },
-			],
+			orderBy: [{ isFeatured: "desc" }, { [safeSortBy]: safeSortOrder }],
 			include: {
 				landlord: {
 					select: {
@@ -197,6 +210,14 @@ const maskPhoneNumber = (phone: string | null | undefined): string | null => {
 	const trimmed = phone.trim();
 	if (trimmed.length <= 5) return "*****";
 	return `${trimmed.slice(0, 5)}${"*".repeat(trimmed.length - 5)}`;
+};
+
+const maskEmail = (email: string | null | undefined): string | null => {
+	if (!email) return null;
+	const [local, domain] = email.split("@");
+	if (!local || !domain) return "***@***";
+	const visible = local.slice(0, Math.min(2, local.length));
+	return `${visible}${"*".repeat(Math.max(3, local.length - visible.length))}@${domain}`;
 };
 
 const getSinglePublicListing = async (listingId: string, userId?: string) => {
@@ -245,16 +266,16 @@ const getSinglePublicListing = async (listingId: string, userId?: string) => {
 		}),
 		userId
 			? prisma.savedListing.findUnique({
-				where: {
-					tenantId_listingId: {
-						tenantId: userId,
-						listingId,
+					where: {
+						tenantId_listingId: {
+							tenantId: userId,
+							listingId,
+						},
 					},
-				},
-				select: {
-					id: true,
-				},
-			})
+					select: {
+						id: true,
+					},
+				})
 			: Promise.resolve(null),
 	]);
 
@@ -268,21 +289,31 @@ const getSinglePublicListing = async (listingId: string, userId?: string) => {
 
 	const isAuthenticated = Boolean(userId);
 	const rawPhone = listing.landlord.profile?.phoneNumber ?? null;
+	const isStillFeatured = Boolean(
+		listing.isFeatured &&
+			listing.featuredUntil &&
+			listing.featuredUntil > new Date(),
+	);
 
 	return applyMapLocationPrivacy(
 		{
 			...listing,
+			isFeatured: isStillFeatured,
+			featuredUntil: isStillFeatured ? listing.featuredUntil : null,
 			isContactMasked: !isAuthenticated,
 			isSaved: Boolean(savedRecord),
 			landlord: {
 				...listing.landlord,
+				email: isAuthenticated
+					? listing.landlord.email
+					: maskEmail(listing.landlord.email),
 				profile: listing.landlord.profile
 					? {
-						...listing.landlord.profile,
-						phoneNumber: isAuthenticated
-							? rawPhone
-							: maskPhoneNumber(rawPhone),
-					}
+							...listing.landlord.profile,
+							phoneNumber: isAuthenticated
+								? rawPhone
+								: maskPhoneNumber(rawPhone),
+						}
 					: null,
 			},
 		},

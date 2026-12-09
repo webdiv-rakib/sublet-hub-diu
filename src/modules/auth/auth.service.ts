@@ -1,6 +1,21 @@
-import httpStatus from "http-status";
+import crypto from "crypto";
 import bcrypt from "bcryptjs";
+import type { TokenPayload } from "google-auth-library";
+import httpStatus from "http-status";
+import type { JwtPayload, SignOptions } from "jsonwebtoken";
+import {
+	AuthProvider,
+	Role,
+	UserStatus,
+} from "../../../generated/prisma/enums";
+import config from "../../config";
+import { googleClient } from "../../lib/googleAuth";
+import { transporter } from "../../lib/nodeMailer";
 import { prisma } from "../../lib/prisma";
+import { ensureRedisConnected, redisClient } from "../../lib/redis";
+import { AppError } from "../../utils/AppError";
+import { jwtUtils } from "../../utils/jwt";
+import { renderTemplate } from "../../utils/renderTemplate";
 import type {
 	IChangePasswordPayload,
 	IForgotPassword,
@@ -12,22 +27,6 @@ import type {
 	IResetPassword,
 	IVerifyEmailPayload,
 } from "./auth.interface";
-import config from "../../config";
-import {
-	AuthProvider,
-	Role,
-	UserStatus,
-} from "../../../generated/prisma/enums";
-import { jwtUtils } from "../../utils/jwt";
-import type { JwtPayload, SignOptions } from "jsonwebtoken";
-import { AppError } from "../../utils/AppError";
-import type { TokenPayload } from "google-auth-library";
-import { googleClient } from "../../lib/googleAuth";
-import crypto from "crypto";
-import { redisClient } from "../../lib/redis";
-import { transporter } from "../../lib/nodeMailer";
-import path from "path";
-import ejs from "ejs";
 
 const registerUser = async (payload: IRegisterUserPayload) => {
 	const { name, password, role, phoneNumber, gender, occupation } = payload;
@@ -46,10 +45,20 @@ const registerUser = async (payload: IRegisterUserPayload) => {
 		throw new AppError(409, "User with this email already exists");
 	}
 
-	const hashedPassword = await bcrypt.hash(
-		password,
-		Number(config.bcrypt_salt_rounds),
-	);
+	if (phoneNumber) {
+		const phoneInUse = await prisma.profile.findUnique({
+			where: { phoneNumber },
+		});
+		if (phoneInUse) {
+			throw new AppError(
+				httpStatus.CONFLICT,
+				"This phone number is already registered with another account",
+			);
+		}
+	}
+
+	const saltRounds = Number(config.bcrypt_salt_rounds) || 10;
+	const hashedPassword = await bcrypt.hash(password, saltRounds);
 
 	const otp = crypto.randomInt(100000, 1000000).toString();
 	const key = `pending-registration:${email}`;
@@ -65,6 +74,7 @@ const registerUser = async (payload: IRegisterUserPayload) => {
 		otp,
 	};
 
+	await ensureRedisConnected();
 	await redisClient.set(key, JSON.stringify(pendingData), {
 		expiration: {
 			type: "EX",
@@ -73,12 +83,7 @@ const registerUser = async (payload: IRegisterUserPayload) => {
 	});
 
 	try {
-		const templatePath = path.join(
-			process.cwd(),
-			"src/templates/verify-email.ejs",
-		);
-
-		const html = await ejs.renderFile(templatePath, {
+		const html = await renderTemplate("verify-email.ejs", {
 			name,
 			OTP: otp,
 		});
@@ -150,13 +155,13 @@ const loginUser = async (payload: ILoginUserPayload) => {
 	const accessToken = jwtUtils.createToken(
 		jwtPayload,
 		config.jwt_access_secret,
-		config.jwt_access_expires_in as SignOptions,
+		config.jwt_access_expires_in as SignOptions["expiresIn"],
 	);
 
 	const refreshToken = jwtUtils.createToken(
 		jwtPayload,
 		config.jwt_refresh_secret,
-		config.jwt_refresh_expires_in as SignOptions,
+		config.jwt_refresh_expires_in as SignOptions["expiresIn"],
 	);
 
 	// Strip password before returning user data
@@ -182,7 +187,7 @@ const getMe = async (user: IRequestUser) => {
 		},
 	});
 	if (!isUserExists) {
-		throw new Error("User not found");
+		throw new AppError(httpStatus.NOT_FOUND, "User not found");
 	}
 	return isUserExists;
 };
@@ -238,13 +243,13 @@ const refreshToken = async (token: string) => {
 	const accessToken = jwtUtils.createToken(
 		jwtPayload,
 		config.jwt_access_secret,
-		config.jwt_access_expires_in as SignOptions,
+		config.jwt_access_expires_in as SignOptions["expiresIn"],
 	);
 
 	const newRefreshToken = jwtUtils.createToken(
 		jwtPayload,
 		config.jwt_refresh_secret,
-		config.jwt_refresh_expires_in as SignOptions,
+		config.jwt_refresh_expires_in as SignOptions["expiresIn"],
 	);
 
 	return {
@@ -279,6 +284,13 @@ const googleLogin = async (payload: IGoogleLoginPayload) => {
 
 	if (!googleIdTokenPayload.email) {
 		throw new AppError(httpStatus.BAD_REQUEST, "Google email not found");
+	}
+
+	if (!googleIdTokenPayload.email_verified) {
+		throw new AppError(
+			httpStatus.UNAUTHORIZED,
+			"Google account email is not verified",
+		);
 	}
 
 	if (!googleIdTokenPayload.name) {
@@ -345,22 +357,17 @@ const googleLogin = async (payload: IGoogleLoginPayload) => {
 	const accessToken = jwtUtils.createToken(
 		jwtPayload,
 		config.jwt_access_secret,
-		config.jwt_access_expires_in as SignOptions,
+		config.jwt_access_expires_in as SignOptions["expiresIn"],
 	);
 	const refreshToken = jwtUtils.createToken(
 		jwtPayload,
 		config.jwt_refresh_secret,
-		config.jwt_refresh_expires_in as SignOptions,
+		config.jwt_refresh_expires_in as SignOptions["expiresIn"],
 	);
 
 	// Send welcome or sign-in notification email
 	try {
-		const templatePath = path.join(
-			process.cwd(),
-			"src/templates/google-login.ejs",
-		);
-
-		const html = await ejs.renderFile(templatePath, {
+		const html = await renderTemplate("google-login.ejs", {
 			name: user.name,
 			email: user.email,
 			isNewUser,
@@ -422,6 +429,7 @@ const forgotPassword = async (payload: IForgotPassword) => {
 	const otp = crypto.randomInt(100000, 1000000).toString();
 	const key = `forgot-password-otp:${isUserExist.email}`;
 
+	await ensureRedisConnected();
 	await redisClient.set(key, otp, {
 		expiration: {
 			type: "EX",
@@ -430,12 +438,7 @@ const forgotPassword = async (payload: IForgotPassword) => {
 	});
 
 	try {
-		const templatePath = path.join(
-			process.cwd(),
-			"src/templates/forgot-password.ejs",
-		);
-
-		const html = await ejs.renderFile(templatePath, {
+		const html = await renderTemplate("forgot-password.ejs", {
 			name: isUserExist.name,
 			OTP: otp,
 		});
@@ -489,6 +492,7 @@ const resetPassword = async (payload: IResetPassword) => {
 	}
 
 	const key = `forgot-password-otp:${isUserExist.email}`;
+	await ensureRedisConnected();
 	const redisOtp = await redisClient.get(key);
 
 	if (!redisOtp) {
@@ -499,10 +503,8 @@ const resetPassword = async (payload: IResetPassword) => {
 		throw new AppError(httpStatus.BAD_REQUEST, "OTP does not match");
 	}
 
-	const hashedNewPassword = await bcrypt.hash(
-		newPassword,
-		Number(config.bcrypt_salt_rounds),
-	);
+	const saltRounds = Number(config.bcrypt_salt_rounds) || 10;
+	const hashedNewPassword = await bcrypt.hash(newPassword, saltRounds);
 
 	await prisma.user.update({
 		where: { email: isUserExist.email },
@@ -514,59 +516,24 @@ const resetPassword = async (payload: IResetPassword) => {
 
 	await redisClient.del(key);
 
-	const templatePath = path.join(
-		process.cwd(),
-		"src/templates/reset-password.ejs",
-	);
+	try {
+		const html = await renderTemplate("reset-password.ejs", {
+			name: isUserExist.name,
+			updatedAt: new Date().toLocaleString("en-US", {
+				dateStyle: "medium",
+				timeStyle: "short",
+			}),
+		});
 
-	const html = await ejs.renderFile(templatePath, {
-		name: isUserExist.name,
-		updatedAt: new Date().toLocaleString("en-US", {
-			dateStyle: "medium",
-			timeStyle: "short",
-		}),
-	});
-
-	await transporter.sendMail({
-		from: `"SubletHub" <${config.smtp_sender}>`,
-		to: isUserExist.email,
-		subject: "SubletHub — Your Password Was Changed",
-		text: `Hi ${isUserExist.name}, your SubletHub account password has been changed successfully.`,
-		html,
-	});
-};
-
-const sendVerificationOtpEmail = async (email: string, name: string) => {
-	const otp = crypto.randomInt(100000, 1000000).toString();
-	const key = `verify-email-otp:${email}`;
-
-	await redisClient.set(key, otp, {
-		expiration: {
-			type: "EX",
-			value: 5 * 60, // ৫ মিনিট মেয়াদ
-		},
-	});
-
-	const templatePath = path.join(
-		process.cwd(),
-		"src/templates/verify-email.ejs",
-	);
-
-	const html = await ejs.renderFile(templatePath, {
-		name,
-		OTP: otp,
-	});
-
-	await transporter.sendMail({
-		from: `"SubletHub" <${config.smtp_sender}>`,
-		to: email,
-		subject: "SubletHub — Verify Your Email Address",
-		text: `Hi ${name}, your SubletHub email verification code is ${otp}. It expires in 5 minutes.`,
-		html,
-	});
-
-	if (config.node_env === "development") {
-		console.log(`[DEV] Email Verification OTP for ${email}: ${otp}`);
+		await transporter.sendMail({
+			from: `"SubletHub" <${config.smtp_sender}>`,
+			to: isUserExist.email,
+			subject: "SubletHub — Your Password Was Changed",
+			text: `Hi ${isUserExist.name}, your SubletHub account password has been changed successfully.`,
+			html,
+		});
+	} catch (emailError) {
+		console.error("Reset password confirmation email failed:", emailError);
 	}
 };
 
@@ -583,6 +550,7 @@ const verifyEmail = async (payload: IVerifyEmailPayload) => {
 	}
 
 	const key = `pending-registration:${email}`;
+	await ensureRedisConnected();
 	const rawPendingData = await redisClient.get(key);
 
 	if (!rawPendingData) {
@@ -634,21 +602,16 @@ const verifyEmail = async (payload: IVerifyEmailPayload) => {
 	const accessToken = jwtUtils.createToken(
 		jwtPayload,
 		config.jwt_access_secret,
-		config.jwt_access_expires_in as SignOptions,
+		config.jwt_access_expires_in as SignOptions["expiresIn"],
 	);
 	const refreshToken = jwtUtils.createToken(
 		jwtPayload,
 		config.jwt_refresh_secret,
-		config.jwt_refresh_expires_in as SignOptions,
+		config.jwt_refresh_expires_in as SignOptions["expiresIn"],
 	);
 
 	try {
-		const templatePath = path.join(
-			process.cwd(),
-			"src/templates/email-verified.ejs",
-		);
-
-		const html = await ejs.renderFile(templatePath, {
+		const html = await renderTemplate("email-verified.ejs", {
 			name: user.name,
 			email: user.email,
 			verifiedAt: new Date().toLocaleString("en-US", {
@@ -688,6 +651,7 @@ const resendVerificationOtp = async (payload: IResendVerificationPayload) => {
 	}
 
 	const key = `pending-registration:${email}`;
+	await ensureRedisConnected();
 	const rawPendingData = await redisClient.get(key);
 
 	if (!rawPendingData) {
@@ -708,23 +672,26 @@ const resendVerificationOtp = async (payload: IResendVerificationPayload) => {
 		},
 	});
 
-	const templatePath = path.join(
-		process.cwd(),
-		"src/templates/verify-email.ejs",
-	);
+	try {
+		const html = await renderTemplate("verify-email.ejs", {
+			name: pendingData.name,
+			OTP: newOtp,
+		});
 
-	const html = await ejs.renderFile(templatePath, {
-		name: pendingData.name,
-		OTP: newOtp,
-	});
-
-	await transporter.sendMail({
-		from: `"SubletHub" <${config.smtp_sender}>`,
-		to: email,
-		subject: "SubletHub — Your New Verification Code",
-		text: `Hi ${pendingData.name}, your new SubletHub verification code is ${newOtp}. It expires in 5 minutes.`,
-		html,
-	});
+		await transporter.sendMail({
+			from: `"SubletHub" <${config.smtp_sender}>`,
+			to: email,
+			subject: "SubletHub — Your New Verification Code",
+			text: `Hi ${pendingData.name}, your new SubletHub verification code is ${newOtp}. It expires in 5 minutes.`,
+			html,
+		});
+	} catch (emailError) {
+		console.error("Failed to resend verification OTP email:", emailError);
+		throw new AppError(
+			httpStatus.INTERNAL_SERVER_ERROR,
+			"Failed to resend verification email. Please try again.",
+		);
+	}
 
 	if (config.node_env === "development") {
 		console.log(`[DEV] Resent Registration OTP for ${email}: ${newOtp}`);
@@ -765,10 +732,8 @@ const changePassword = async (
 		throw new AppError(httpStatus.UNAUTHORIZED, "Old password is incorrect");
 	}
 
-	const hashedNewPassword = await bcrypt.hash(
-		newPassword,
-		Number(config.bcrypt_salt_rounds),
-	);
+	const saltRounds = Number(config.bcrypt_salt_rounds) || 10;
+	const hashedNewPassword = await bcrypt.hash(newPassword, saltRounds);
 
 	await prisma.user.update({
 		where: { id: user.id },
@@ -779,12 +744,7 @@ const changePassword = async (
 	});
 
 	try {
-		const templatePath = path.join(
-			process.cwd(),
-			"src/templates/change-password.ejs",
-		);
-
-		const html = await ejs.renderFile(templatePath, {
+		const html = await renderTemplate("change-password.ejs", {
 			name: user.name,
 			email: user.email,
 			changedAt: new Date().toLocaleString("en-US", {

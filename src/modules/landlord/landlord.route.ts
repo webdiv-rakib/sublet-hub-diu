@@ -2,9 +2,9 @@ import { Router } from "express";
 import { auth } from "../../middlewares/auth";
 import { Role } from "../../../generated/prisma/enums";
 import { upload } from "../../lib/multer";
-import { landlordController } from "./landloard.controller";
+import { landlordController } from "./landlord.controller";
 import { validateRequest } from "../../middlewares/validateRequest";
-import { landlordValidation } from "./landloard.validation";
+import { landlordValidation } from "./landlord.validation";
 
 const router = Router();
 
@@ -56,10 +56,6 @@ router.get(
 	landlordController.getLandlordDashboardStats,
 );
 
-router.get(
-	"/payments",
-	auth(Role.LANDLORD),
-	landlordController.getMyPayments,
-);
+router.get("/payments", auth(Role.LANDLORD), landlordController.getMyPayments);
 
 export const landlordRoutes = router;

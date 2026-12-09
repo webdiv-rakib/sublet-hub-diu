@@ -1,14 +1,20 @@
 import httpStatus from "http-status";
+import type { Prisma } from "../../../generated/prisma/client";
+import {
+	ListingStatus,
+	PaymentStatus,
+	Role,
+	UserStatus,
+} from "../../../generated/prisma/enums";
+import { cloudinary } from "../../lib/cloudinary";
 import { prisma } from "../../lib/prisma";
+import { AppError } from "../../utils/AppError";
 import type {
 	IGetAllUsersQuery,
 	IUpdateUserStatusPayload,
 	IVerifyListingStatusPayload,
 	IVerifyUserIdentityPayload,
 } from "./admin.interface";
-import { AppError } from "../../utils/AppError";
-import { PaymentStatus, type ListingStatus, type Prisma } from "../../../generated/prisma/browser";
-import { cloudinary } from "../../lib/cloudinary";
 
 const extractCloudinaryPublicId = (imageUrl: string): string | null => {
 	try {
@@ -111,10 +117,16 @@ const getAllUsers = async (query: IGetAllUsersQuery) => {
 	}
 
 	if (role) {
+		if (!Object.values(Role).includes(role)) {
+			throw new AppError(httpStatus.BAD_REQUEST, "Invalid role filter");
+		}
 		andConditions.push({ role });
 	}
 
 	if (status) {
+		if (!Object.values(UserStatus).includes(status)) {
+			throw new AppError(httpStatus.BAD_REQUEST, "Invalid user status filter");
+		}
 		andConditions.push({ status });
 	}
 
@@ -256,6 +268,12 @@ const getAllAdminListings = async (query: {
 	}
 
 	if (status) {
+		if (!Object.values(ListingStatus).includes(status)) {
+			throw new AppError(
+				httpStatus.BAD_REQUEST,
+				"Invalid listing status filter",
+			);
+		}
 		andConditions.push({ status });
 	}
 
@@ -573,5 +591,5 @@ export const adminService = {
 	getAllAdminListings,
 	getAdminDashboardStats,
 	deleteListingByAdmin,
-	getAllPayments
+	getAllPayments,
 };

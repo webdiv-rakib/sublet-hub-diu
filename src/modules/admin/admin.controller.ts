@@ -100,18 +100,20 @@ const deleteListingByAdmin = catchAsync(async (req: Request, res: Response) => {
 	});
 });
 
-const getAllPayments = catchAsync(
-	async (req: Request, res: Response, next: NextFunction) => {
-		const result = await adminService.getAllPayments(req.query);
+const getAllPayments = catchAsync(async (req: Request, res: Response) => {
+	const result = await adminService.getAllPayments(req.query);
 
-		sendResponse(res, {
-			statusCode: httpStatus.OK,
-			success: true,
-			message: "All payments fetched successfully",
-			data: result,
-		});
-	},
-);
+	sendResponse(res, {
+		statusCode: httpStatus.OK,
+		success: true,
+		message: "All payments fetched successfully",
+		meta: result.meta,
+		data: {
+			summary: result.summary,
+			payments: result.data,
+		},
+	});
+});
 
 export const adminController = {
 	verifyUserIdentity,
@@ -121,5 +123,5 @@ export const adminController = {
 	getAllAdminListings,
 	getAdminDashboardStats,
 	deleteListingByAdmin,
-	getAllPayments
+	getAllPayments,
 };
